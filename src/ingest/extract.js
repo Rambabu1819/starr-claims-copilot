@@ -43,3 +43,18 @@ const base = (p) => ({ file: p.file, page: p.page, sha: p.sha });
 function parse(type, text) {
   return { bill: parseBill, discharge: parseDischarge, id: parseId, prescription: parseRx, lab: parseLab }[type]?.(text) ?? null;
 }
+
+// Before raising a name/age flag, re-read the page with the other preprocessing variants:
+// real discrepancies persist in every read, OCR noise does not.
+export async function recheckIdentity(page, ex, member, expectedAge, sameNameFn) {
+  const get = (d) => ({ name: d?.patient ?? d?.name ?? d?.member, age: d?.age });
+  const ok = ({ name, age }) => (!name || !member || sameNameFn(name, member)) && (age == null || expectedAge == null || Math.abs(age - expectedAge) <= 1);
+  if (!ex.data || !page.image || ok(get(ex.data))) return ex;
+  for (const v of Object.keys(VARIANTS)) {
+    const r = await ocrCached(page, v);
+    if (classifyPage(r.text) !== ex.type) continue;
+    const p2 = parse(ex.type, r.text);
+    if (ok(get(p2))) { const patch = {}; for (const k of ['patient', 'name', 'member', 'age']) if (p2[k] != null) patch[k] = p2[k]; return { ...ex, data: { ...ex.data, ...patch }, rechecked: v }; }
+  }
+  return ex;
+}

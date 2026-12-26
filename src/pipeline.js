@@ -1,7 +1,7 @@
 // End-to-end claim processing: pages -> OCR/extract -> core policy -> signals -> rules engine.
 import { filesToPages } from './ingest/pages.js';
-import { extractPage } from './ingest/extract.js';
-import { detectSignals, sameName } from './fraud/signals.js';
+import { extractPage, recheckIdentity } from './ingest/extract.js';
+import { detectSignals, sameName, looseSameName, ageAt } from './fraud/signals.js';
 import { adjudicate } from './rules/engine.js';
 
 const uniq = (a) => [...new Set(a)];
@@ -41,6 +41,11 @@ export async function processClaim(job, deps, progress = () => {}) {
   mark('core_ms', t0);
 
   t0 = Date.now(); progress('rules', 'Applying rules and fraud checks');
+  if (policy) { // verify identity mismatches against alternative OCR reads before flagging
+    const adm = mergeDocs(extracted).admission;
+    const expected = ageAt(policy.dateOfBirth, adm) ?? policy.age;
+    for (let i = 0; i < extracted.length; i++) extracted[i] = await recheckIdentity(pages[i], extracted[i], policy.memberName, expected, ['prescription', 'lab'].includes(extracted[i].type) ? looseSameName : sameName);
+  }
   const merged = mergeDocs(extracted);
   const sig = detectSignals({ claimId: job.claim_id, policy, merged, pages: extracted, history: deps.history });
 

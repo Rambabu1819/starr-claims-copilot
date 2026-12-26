@@ -101,3 +101,8 @@ test('M7 day-care text but multi-day dates is a conflict -> query', () => {
   const r = adjudicate(mk({ admissionDate: '2027-03-05', dischargeDate: '2027-03-09', dischargeText: 'day care' }));
   assert.equal(r.decision, 'query'); assert.ok(r.flags.includes('daycare_date_conflict'));
 });
+
+test('fraud flags take precedence over a waiting-period reject (officer must review)', () => {
+  const r = adjudicate(mk({ policy: { firstPolicyStartDate: '2026-11-10' }, flags: ['name_age_mismatch'] }));
+  assert.equal(r.decision, 'query'); assert.equal(r.payableAmount, 0); assert.match(r.reason, /3\.1/);
+});

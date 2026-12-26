@@ -8,3 +8,5 @@ data/
 .tessdata/
 .cache/
 data/
+evals/results/*history*
+data/

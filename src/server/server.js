@@ -7,9 +7,9 @@ import { CoreClient } from '../core/soap.js';
 import { processClaim } from '../pipeline.js';
 import { closeOcr } from '../ingest/ocr.js';
 
-const HISTORY_FILE = process.env.HISTORY_FILE ?? 'data/history.json';
-const loadHistory = () => { try { return JSON.parse(fs.readFileSync(HISTORY_FILE, 'utf8')); } catch { return []; } };
-const saveHistory = (h) => { fs.mkdirSync(path.dirname(HISTORY_FILE), { recursive: true }); fs.writeFileSync(HISTORY_FILE, JSON.stringify(h)); };
+const historyFile = () => process.env.HISTORY_FILE ?? 'data/history.json'; // read lazily so tests/evals can override
+const loadHistory = () => { try { return JSON.parse(fs.readFileSync(historyFile(), 'utf8')); } catch { return []; } };
+const saveHistory = (h) => { fs.mkdirSync(path.dirname(historyFile()), { recursive: true }); fs.writeFileSync(historyFile(), JSON.stringify(h)); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function download(url, tries = 3) {

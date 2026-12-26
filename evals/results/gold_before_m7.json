@@ -5,8 +5,8 @@
   "decision_accuracy": 1,
   "payable_exact": 1,
   "payable_mae_inr": 0,
-  "wall_s": 55,
-  "avg_claim_latency_s": 32.4
+  "wall_s": 51,
+  "avg_claim_latency_s": 28.9
  },
  "detail": [
   {
@@ -30,7 +30,7 @@
    },
    "flags": [],
    "claim_type": "inpatient",
-   "ms": 9149
+   "ms": 9307
   },
   {
    "claim": "CLM002",
@@ -53,7 +53,7 @@
    },
    "flags": [],
    "claim_type": "inpatient",
-   "ms": 12281
+   "ms": 10321
   },
   {
    "claim": "CLM003",
@@ -76,7 +76,7 @@
    },
    "flags": [],
    "claim_type": "inpatient",
-   "ms": 17349
+   "ms": 12204
   },
   {
    "claim": "CLM004",
@@ -99,7 +99,7 @@
    },
    "flags": [],
    "claim_type": "inpatient",
-   "ms": 13289
+   "ms": 15230
   },
   {
    "claim": "CLM005",
@@ -122,7 +122,7 @@
    },
    "flags": [],
    "claim_type": "inpatient",
-   "ms": 16329
+   "ms": 18413
   },
   {
    "claim": "CLM006",
@@ -145,7 +145,7 @@
    },
    "flags": [],
    "claim_type": "inpatient",
-   "ms": 20377
+   "ms": 18412
   },
   {
    "claim": "CLM007",
@@ -168,7 +168,7 @@
    },
    "flags": [],
    "claim_type": "inpatient",
-   "ms": 27383
+   "ms": 21474
   },
   {
    "claim": "CLM008",
@@ -193,7 +193,7 @@
     "total_mismatch"
    ],
    "claim_type": "inpatient",
-   "ms": 24344
+   "ms": 21476
   },
   {
    "claim": "CLM009",
@@ -216,7 +216,7 @@
    },
    "flags": [],
    "claim_type": "inpatient",
-   "ms": 33527
+   "ms": 24509
   },
   {
    "claim": "CLM010",
@@ -239,7 +239,7 @@
    },
    "flags": [],
    "claim_type": "inpatient",
-   "ms": 31428
+   "ms": 25523
   },
   {
    "claim": "CLM011",
@@ -262,7 +262,7 @@
    },
    "flags": [],
    "claim_type": "inpatient",
-   "ms": 34542
+   "ms": 29538
   },
   {
    "claim": "CLM012",
@@ -285,7 +285,7 @@
    },
    "flags": [],
    "claim_type": "inpatient",
-   "ms": 37585
+   "ms": 31562
   },
   {
    "claim": "CLM013",
@@ -308,7 +308,7 @@
    },
    "flags": [],
    "claim_type": "inpatient",
-   "ms": 43648
+   "ms": 36649
   },
   {
    "claim": "CLM014",
@@ -331,7 +331,7 @@
    },
    "flags": [],
    "claim_type": "inpatient",
-   "ms": 37584
+   "ms": 34589
   },
   {
    "claim": "CLM015",
@@ -354,7 +354,7 @@
    },
    "flags": [],
    "claim_type": "inpatient",
-   "ms": 41615
+   "ms": 39693
   },
   {
    "claim": "CLM016",
@@ -379,7 +379,7 @@
     "impossible_dates"
    ],
    "claim_type": "inpatient",
-   "ms": 47753
+   "ms": 39692
   },
   {
    "claim": "CLM017",
@@ -402,7 +402,7 @@
    },
    "flags": [],
    "claim_type": "inpatient",
-   "ms": 45738
+   "ms": 43746
   },
   {
    "claim": "CLM018",
@@ -425,7 +425,7 @@
    },
    "flags": [],
    "claim_type": "inpatient",
-   "ms": 49764
+   "ms": 45770
   },
   {
    "claim": "CLM019",
@@ -448,7 +448,7 @@
    },
    "flags": [],
    "claim_type": "inpatient",
-   "ms": 49765
+   "ms": 48812
   },
   {
    "claim": "CLM020",
@@ -471,7 +471,7 @@
    },
    "flags": [],
    "claim_type": "inpatient",
-   "ms": 54804
+   "ms": 50831
   }
  ]
 }

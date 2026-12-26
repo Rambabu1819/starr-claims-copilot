@@ -21,7 +21,7 @@ export function parseBill(text) {
   const out = { hospital: cleanHosp(lines[0]), billNo: (field(text, 'Bill\\s*No')?.match(/[A-Za-z0-9]{2,5}\/\d{4}\/\d{3,6}/) ?? [null])[0], billDate: findDate(field(text, 'Bill\\s*Date')), patient: cleanName(field(text, 'Patient')) };
   const as = field(text, 'Age\\s*[/\\[|]\\s*Sex');
   const am = as?.match(/(\d{1,3})\s*[/|]\s*([MFmf])/);
-  out.age = am ? Number(am[1]) : null; out.sex = am ? am[2].toUpperCase() : null;
+  out.age = am && Number(am[1]) >= 1 ? Number(am[1]) : null; out.sex = am ? am[2].toUpperCase() : null;
   out.policyNo = (field(text, 'Policy\\s*No')?.match(/[A-Z]{3}\d{7}/) ?? [null])[0];
   out.admitted = findDate(field(text, 'Admitted')); out.discharged = findDate(field(text, 'Discharged'));
   const room = field(text, 'Room');
@@ -45,7 +45,7 @@ export function parseDischarge(text) {
   const age = field(text, 'Age')?.match(/\d{1,3}/);
   const dx = clean(field(text, 'Diagnosis'))?.replace(/\s*[({\[][^)}\]]*[)}\]]?\s*$/, '');
   return {
-    hospital: cleanHosp(text.split('\n').find((l) => l.trim())), name: cleanName(field(text, 'Name')), age: age ? Number(age[0]) : null,
+    hospital: cleanHosp(text.split('\n').find((l) => l.trim())), name: cleanName(field(text, 'Name')), age: age && Number(age[0]) >= 1 ? Number(age[0]) : null,
     sex: field(text, 'Sex')?.match(/[MFmf]/)?.[0]?.toUpperCase() ?? null,
     admission: findDate(field(text, 'Date\\s*of\\s*admission')), discharge: findDate(field(text, 'Date\\s*of\\s*discharge')),
     diagnosis: dx, procedure: clean(field(text, 'Procedure')), text,

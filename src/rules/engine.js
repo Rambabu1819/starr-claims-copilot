@@ -81,11 +81,11 @@ export function adjudicate(claim) {
   if (start && ISO_DATE.test(start)) {
     if (!ACCIDENT.test(dx) && claim.admissionDate < addDays(start, 30)) {
       reasons.push('Initial waiting period of 30 days not served (clause 3.1)'); clauses.add('3.1');
-      return finish('reject', 0);
+      return flags.length ? finish('query', 0) : finish('reject', 0);
     }
     if (SPECIFIC_WAIT.test(dx) && claim.admissionDate < addMonths(start, 24)) {
       reasons.push('Specific waiting period of 24 months not served (clause 3.2)'); clauses.add('3.2');
-      return finish('reject', 0);
+      return flags.length ? finish('query', 0) : finish('reject', 0);
     }
   }
 

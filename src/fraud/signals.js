@@ -6,22 +6,31 @@ function lev(a, b) {
   for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
   return d[a.length][b.length];
 }
+// OCR confuses look-alike glyphs (l/i/j/1, o/0, s/5, rn/m); compare after folding them.
+const fold = (s) => norm(String(s ?? '').toLowerCase().replace(/0/g, 'o').replace(/[1|]/g, 'i').replace(/5/g, 's')).replace(/[lj]/g, 'i').replace(/rn/g, 'm');
 export function sameName(a, b) {
-  const x = norm(a), y = norm(b); if (!x || !y) return true; // missing is not a mismatch
+  const x = fold(a), y = fold(b); if (!x || !y) return true; // missing is not a mismatch
   const [long, short] = x.length >= y.length ? [x, y] : [y, x];
   const words = long.split(' ');
   // OCR often appends junk words after a name: accept if some word-prefix of the longer matches the shorter
   for (let k = 1; k <= words.length; k++) {
     const pre = words.slice(0, k).join(' ');
-    const tol = short.length >= 14 ? 2 : 1;
+    const tol = Math.max(1, Math.floor(short.length * 0.17));
     if (lev(pre, short) <= tol) return true;
   }
   return false;
 }
-function ageAt(dob, onDate) {
+export function ageAt(dob, onDate) {
   if (!dob || !onDate) return null;
   const [by, bm, bd] = dob.split('-').map(Number), [ay, am, ad] = onDate.split('-').map(Number);
   return ay - by - (am < bm || (am === bm && ad < bd) ? 1 : 0);
+}
+
+// Handwritten/photographed documents (prescription, lab) OCR badly: one matching name token is enough.
+export function looseSameName(a, b) {
+  const x = norm(a).split(' '), y = norm(b).split(' ');
+  if (!x[0] || !y[0] || x[0] === '') return true;
+  return x.some((t) => t.length > 2 && y.some((u) => lev(t, u) <= 1));
 }
 
 export function detectSignals({ claimId, policy, merged, pages, history }) {
@@ -42,7 +51,7 @@ export function detectSignals({ claimId, policy, merged, pages, history }) {
 
   // name_age_mismatch: against the core record and across documents
   const names = pages.map((p) => ({ type: p.type, name: p.data?.patient ?? p.data?.name ?? p.data?.member })).filter((n) => n.name);
-  for (const n of names) if (policy?.memberName && !sameName(n.name, policy.memberName)) add('name_age_mismatch', `${n.type} name "${n.name}" differs from member "${policy.memberName}"`);
+  for (const n of names) if (policy?.memberName && !(['prescription', 'lab'].includes(n.type) ? looseSameName : sameName)(n.name, policy.memberName)) add('name_age_mismatch', `${n.type} name "${n.name}" differs from member "${policy.memberName}"`);
   const ages = pages.map((p) => ({ type: p.type, age: p.data?.age })).filter((a) => a.age != null);
   const expected = ageAt(policy?.dateOfBirth, adm) ?? policy?.age;
   for (const a of ages) if (expected != null && Math.abs(a.age - expected) > 1) add('name_age_mismatch', `${a.type} age ${a.age} vs expected ${expected} for the insured`);
@@ -53,9 +62,12 @@ export function detectSignals({ claimId, policy, merged, pages, history }) {
   if (bill) {
     const key = `${(bill.billNo ?? '').match(/\d{4}\/\d+$/)?.[0] ?? bill.billNo}|${Math.round(bill.sumLines)}`;
     const alt = `${norm(bill.patient)}|${bill.declaredTotal}|${bill.billDate}`;
-    const hit = history?.find((h) => h.claimId !== claimId && (h.key === key || h.alt === alt));
+    const mine = history?.find((h) => h.claimId === claimId);
+    const firstSeen = mine?.firstSeen ?? Date.now();
+    // only the LATER submission is the duplicate; re-processing the same claim never flags itself
+    const hit = history?.find((h) => h.claimId !== claimId && h.firstSeen < firstSeen && (h.key === key || h.alt === alt));
     if (hit) add('duplicate_bill', `Bill ${bill.billNo} already submitted on claim ${hit.claimId}`);
-    history?.push({ claimId, key, alt });
+    if (mine) Object.assign(mine, { key, alt }); else history?.push({ claimId, key, alt, firstSeen });
   }
   return { flags: [...flags], evidence };
 }
