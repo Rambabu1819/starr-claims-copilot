@@ -9,9 +9,11 @@
 //   LLM_ALLOWED_HOSTS   comma list of hostnames the endpoint must belong to (stops a mistyped or redirected URL)
 //   LLM_REGION_ACK=in   explicit statement by the operator that the endpoint processes data in India with no retention
 //   LLM_API_KEY, LLM_MODEL
+//   LLM_FORMAT          anthropic (default) | openai | bedrock (see client.js; bedrock refuses any model id that could leave India)
 // Only de-identified facts are sent: plan, rules version, claim type, decision, line descriptions/amounts/reasons and
 // the policy clause wording. No patient or hospital name, no dates, no ids, no document text.
 
+import { buildRequest, extractText, checkBedrock } from './client.js';
 const TIMEOUT_MS = () => Number(process.env.LLM_TIMEOUT_MS ?? 15000);
 
 export function llmConfig(env = process.env) {
@@ -22,7 +24,9 @@ export function llmConfig(env = process.env) {
   try { const u = new URL(endpoint); if (u.protocol !== 'https:') return { enabled: false, why: 'endpoint_not_https' }; host = u.hostname; } catch { return { enabled: false, why: 'bad_endpoint' }; }
   const allowed = (env.LLM_ALLOWED_HOSTS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
   if (!allowed.includes(host.toLowerCase())) return { enabled: false, why: 'host_not_allowed' };
-  return { enabled: true, endpoint, key, model, format: env.LLM_FORMAT === 'openai' ? 'openai' : 'anthropic' };
+  const format = ['openai', 'bedrock'].includes(env.LLM_FORMAT) ? env.LLM_FORMAT : 'anthropic';
+  if (format === 'bedrock') { const bad = checkBedrock(endpoint, model); if (bad) return { enabled: false, why: bad }; }
+  return { enabled: true, endpoint, key, model, format };
 }
 
 // De-identified facts only. Exported so a test can prove no identifying field is ever included.
@@ -67,16 +71,11 @@ export async function reasonAboutClauses(ctx, { fetchFn = fetch, env = process.e
   const started = Date.now();
   try {
     const user = JSON.stringify(facts);
-    const body = cfg.format === 'openai'
-      ? { model: cfg.model, temperature: 0, messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: user }] }
-      : { model: cfg.model, max_tokens: 1200, temperature: 0, system: SYSTEM, messages: [{ role: 'user', content: user }] };
-    const headers = cfg.format === 'openai'
-      ? { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` }
-      : { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01' };
-    const res = await fetchFn(cfg.endpoint, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(TIMEOUT_MS()), redirect: 'error' });
+    const rq = buildRequest(cfg, { system: SYSTEM, messages: [{ role: 'user', content: user }], maxTokens: 1200 });
+    const res = await fetchFn(rq.url, { method: 'POST', headers: rq.headers, body: rq.body, signal: AbortSignal.timeout(TIMEOUT_MS()), redirect: 'error' });
     if (!res.ok) throw new Error(`llm_http_${res.status}`);
     const j = await res.json();
-    const text = cfg.format === 'openai' ? j.choices?.[0]?.message?.content : j.content?.map((b) => b.text ?? '').join('');
+    const text = extractText(cfg, j);
     const parsed = parseJson(text);
     if (!parsed) throw new Error('llm_unparseable');
     const { kept, dropped } = validate(parsed, ctx.clauseTexts);

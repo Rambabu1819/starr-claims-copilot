@@ -9,6 +9,7 @@
 // reasoner's de-identified facts, so it needs the same India-region guards (see llmConfig) PLUS LLM_ALLOW_DOCUMENT_TEXT=1.
 // Document text is untrusted: the prompt tells the model to treat it as data and never follow instructions found in it.
 import { llmConfig } from './llm/clauseReasoner.js';
+import { buildRequest, extractText } from './llm/client.js';
 
 const norm = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
 const STOP = new Set('the and for was were what which when where who why how this that with from have has had are is of to in on a an it be by as at or not any did does'.split(' '));
@@ -72,14 +73,11 @@ export async function answer({ question, history = [], row, detail, fields }, { 
     const turns = history.slice(-6).map((h) => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: String(h.content ?? '').slice(0, 600) }));
     const ctx = sources.map((s) => `<source id="${s.id}" label="${s.label}">\n${s.text}\n</source>`).join('\n');
     const user = `${ctx}\n\nQuestion: ${q}`;
-    const body = cfg.format === 'openai'
-      ? { model: cfg.model, temperature: 0, messages: [{ role: 'system', content: SYSTEM }, ...turns, { role: 'user', content: user }] }
-      : { model: cfg.model, max_tokens: 900, temperature: 0, system: SYSTEM, messages: [...turns, { role: 'user', content: user }] };
-    const headers = cfg.format === 'openai' ? { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` } : { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01' };
-    const res = await fetchFn(cfg.endpoint, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(Number(env.LLM_TIMEOUT_MS ?? 20000)), redirect: 'error' });
+    const rq = buildRequest(cfg, { system: SYSTEM, messages: [...turns, { role: 'user', content: user }], maxTokens: 900 });
+    const res = await fetchFn(rq.url, { method: 'POST', headers: rq.headers, body: rq.body, signal: AbortSignal.timeout(Number(env.LLM_TIMEOUT_MS ?? 20000)), redirect: 'error' });
     if (!res.ok) throw new Error(`llm_http_${res.status}`);
     const j = await res.json();
-    const text = cfg.format === 'openai' ? j.choices?.[0]?.message?.content : j.content?.map((b) => b.text ?? '').join('');
+    const text = extractText(cfg, j);
     const m = String(text ?? '').match(/\{[\s\S]*\}/); let parsed = null; try { parsed = m ? JSON.parse(m[0]) : null; } catch { /* handled below */ }
     const ok = validateAnswer(parsed, sources);
     audit?.append?.({ event: 'officer_chat_model_call', claimId: row.claim_id, model: cfg.model, supported: !!ok, citations: ok?.citations.length ?? 0, ms: Date.now() - started });

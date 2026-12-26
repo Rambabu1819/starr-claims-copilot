@@ -52,3 +52,38 @@ test('any failure returns null and is audited, never throws', async () => {
   }
   assert.equal(events.length, 3); assert.ok(events.every((e) => e.event === 'llm_clause_reasoning_failed'));
 });
+
+// ---- Amazon Bedrock (in-country India) ----
+import { checkBedrock, buildRequest, extractText } from '../src/llm/client.js';
+import { answer } from '../src/chat.js';
+const BR = { LLM_FORMAT: 'bedrock', LLM_ENDPOINT: 'https://bedrock-runtime.ap-south-1.amazonaws.com', LLM_ALLOWED_HOSTS: 'bedrock-runtime.ap-south-1.amazonaws.com', LLM_REGION_ACK: 'in', LLM_API_KEY: 'bk', LLM_MODEL: 'in.anthropic.claude-sonnet-x:0' };
+
+test('bedrock: only India endpoints and India-only model ids are accepted', () => {
+  assert.equal(llmConfig(BR).enabled, true);
+  assert.equal(llmConfig({ ...BR, LLM_MODEL: 'anthropic.claude-sonnet-x:0' }).enabled, true); // plain in-region id
+  for (const m of ['global.anthropic.claude-x:0', 'apac.anthropic.claude-x:0', 'us.anthropic.claude-x:0', 'eu.anthropic.claude-x:0'])
+    assert.equal(llmConfig({ ...BR, LLM_MODEL: m }).why, 'bedrock_model_profile_not_india_only', m);
+  const us = 'https://bedrock-runtime.us-east-1.amazonaws.com';
+  assert.equal(llmConfig({ ...BR, LLM_ENDPOINT: us, LLM_ALLOWED_HOSTS: new URL(us).hostname }).why, 'bedrock_endpoint_must_be_india_region');
+  assert.equal(checkBedrock('https://bedrock-runtime.ap-south-2.amazonaws.com', 'in.x'), null); // Hyderabad is fine
+});
+
+test('bedrock: Converse request shape, model id encoded in the path, key only in the header', () => {
+  const cfg = llmConfig(BR);
+  const rq = buildRequest(cfg, { system: 'SYS', messages: [{ role: 'user', content: 'hi' }, { role: 'assistant', content: 'yo' }], maxTokens: 50 });
+  assert.equal(rq.url, 'https://bedrock-runtime.ap-south-1.amazonaws.com/model/in.anthropic.claude-sonnet-x%3A0/converse');
+  assert.equal(rq.headers.authorization, 'Bearer bk'); assert.ok(!rq.body.includes('bk'));
+  const b = JSON.parse(rq.body); assert.deepEqual(b.system, [{ text: 'SYS' }]); assert.deepEqual(b.messages[0], { role: 'user', content: [{ text: 'hi' }] }); assert.equal(b.inferenceConfig.maxTokens, 50);
+  assert.equal(extractText(cfg, { output: { message: { content: [{ text: 'a' }, { text: 'b' }] } } }), 'ab');
+});
+
+test('bedrock: clause reasoner and officer chat both work end to end against a stubbed Converse reply', async () => {
+  const seen = [];
+  const mk = (obj) => async (url, o) => { seen.push(url); return { ok: true, json: async () => ({ output: { message: { content: [{ text: JSON.stringify(obj) }] } } }) }; };
+  const r = await reasonAboutClauses(ctx, { env: BR, fetchFn: mk({ interpretations: [{ clause: '5.1', interpretation: 'Admission kit is non-payable so it was removed.', quote: 'admission kit, toiletries' }] }) });
+  assert.equal(r.interpretations.length, 1);
+  const row = { claim_id: 'C', decision: 'partial', payable: 1, claim_type: 'inpatient', rules_version: '2026', flags: [] };
+  const c = await answer({ question: 'What is the diagnosis?', row, fields: {}, detail: { pageText: [{ idx: 0, file: 'a', page: 1, type: 'discharge', text: 'Diagnosis: Pneumonia' }] } }, { env: { ...BR, LLM_ALLOW_DOCUMENT_TEXT: '1' }, fetchFn: mk({ answer: 'Pneumonia.', citations: [{ source: 'page-1', quote: 'Diagnosis: Pneumonia' }] }) });
+  assert.equal(c.mode, 'ai'); assert.equal(c.citations[0].page, 1);
+  assert.ok(seen.every((u) => u.startsWith('https://bedrock-runtime.ap-south-1.amazonaws.com/model/') && u.endsWith('/converse')));
+});

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.1 - 2026-12-27 - Amazon Bedrock (India) support for the AI features
+Added: `LLM_FORMAT=bedrock` using the Bedrock Converse API with a Bedrock API key; shared model client for the clause reasoner and the chat. Residency guard: the endpoint must be `bedrock-runtime.ap-south-1` or `ap-south-2`, and model ids with a `global.`, `apac.`, `us.`, `eu.` (etc.) prefix are refused. Added `docs/AI_SETUP.md`. IAM/SigV4 signing is not implemented. Not verified against a real Bedrock endpoint.
+
 ## 0.7.0 - 2026-12-27 - Bonus: Hindi pages, officer chat, on-prem Compose
 Added:
 - **Hindi (printed) pages.** A page English OCR cannot classify is retried with the Hindi model. If it is mostly Devanagari it is kept (text stored, tab marked हिन्दी) and the claim goes to `query` with the reason "Hindi-language page(s) N were machine-read only". The internal flag `language_review` never appears in the hook's `fraud_flags`. Parsing of Hindi documents is NOT implemented: nothing is guessed from them. Handwriting is not supported (needs a vision model); no real Hindi or handwritten samples were available, so only a synthetic printed page was tested.

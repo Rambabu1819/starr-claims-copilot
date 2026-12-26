@@ -113,3 +113,5 @@ With `LLM_*` set (see `.env.example`), each claim also gets short AI-written exp
 - **Hindi pages:** printed Devanagari pages are detected and read, then routed to an officer (`query`) rather than parsed. Handwriting is not supported. See CHANGELOG 0.7.0 for limits.
 - **Officer chat:** "Ask about this claim" in the claim view. Answers only from that claim's documents and decision record, with page citations; cannot change anything. Search mode works with no model; AI mode needs an approved India-region endpoint (`LLM_*`, `LLM_ALLOW_DOCUMENT_TEXT=1`).
 - **On-prem:** `docker compose up -d --build`; see `docs/ONPREM.md`.
+
+To enable the AI features with an in-country India model, see `docs/AI_SETUP.md`.
