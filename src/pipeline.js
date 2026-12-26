@@ -66,6 +66,9 @@ export async function processClaim(job, deps, progress = () => {}) {
   }
   const merged = mergeDocs(extracted);
   const sig = detectSignals({ claimId: job.claim_id, policy, merged, pages: extracted, history: deps.history });
+  // Hindi pages are only OCR-read (printed text; handwriting is not reliable). Never guess from them: an officer must check.
+  const hindi = extracted.map((x, i) => (x.lang === 'hi' ? i + 1 : 0)).filter(Boolean);
+  if (hindi.length) { sig.flags = [...sig.flags, 'language_review']; sig.evidence = [...sig.evidence, { flag: 'language_review', why: `Hindi-language page(s) ${hindi.join(', ')} were machine-read only; an officer must check them against the claim` }]; }
 
   const bill = merged.bill;
   const fields = {
@@ -114,6 +117,8 @@ export async function processClaim(job, deps, progress = () => {}) {
       reason, lines: outcome.lines, clauses: outcome.clauses, clauseTexts: clauseTexts(normalizePlan(policy?.plan), outcome.clauses ?? []),
       rulesVersion: outcome.rulesVersion, evidence: sig.evidence, sigFlags: sig.flags, timings: t, sources, engineInput,
       pages: extracted.map(({ text, ...x }, i) => ({ ...x, idx: i, data: x.data ? { ...x.data, text: undefined } : null })),
+      // OCR text per page, kept with the claim (same storage and residency as the page images) so the officer chat can answer from it.
+      pageText: extracted.map((x, i) => ({ idx: i, file: x.file, page: x.page, type: x.type, lang: x.lang ?? 'en', text: String(x.text ?? '').slice(0, 6000) })),
       policy, network, networkSource, hospital: bill?.hospital ?? null,
     },
   };

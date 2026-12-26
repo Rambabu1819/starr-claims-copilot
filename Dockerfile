@@ -28,6 +28,7 @@ COPY package.json ./
 COPY src ./src
 COPY public ./public
 COPY config ./config
+COPY scripts/backup.mjs ./scripts/backup.mjs
 # Everything that changes at runtime lives in /app/data: mount a persistent volume there.
 RUN mkdir -p /app/data && chown -R node:node /app/data /app/tessdata
 USER node

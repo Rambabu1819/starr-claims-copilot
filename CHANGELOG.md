@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 - 2026-12-27 - Bonus: Hindi pages, officer chat, on-prem Compose
+Added:
+- **Hindi (printed) pages.** A page English OCR cannot classify is retried with the Hindi model. If it is mostly Devanagari it is kept (text stored, tab marked हिन्दी) and the claim goes to `query` with the reason "Hindi-language page(s) N were machine-read only". The internal flag `language_review` never appears in the hook's `fraud_flags`. Parsing of Hindi documents is NOT implemented: nothing is guessed from them. Handwriting is not supported (needs a vision model); no real Hindi or handwritten samples were available, so only a synthetic printed page was tested.
+- **Officer chat on one claim.** Read-only. Search mode (no model) returns the matching passages with page links. AI mode needs the `LLM_*` settings plus `LLM_ALLOW_DOCUMENT_TEXT=1`; every citation must quote its source verbatim or the answer is replaced by a refusal; document text is treated as untrusted. Audit records the mode and citation count, not the question.
+- **On-prem Docker Compose.** Loopback-only port, optional Caddy HTTPS profile, dropped capabilities, bounded logs, `scripts/backup.mjs` (tested), `docs/ONPREM.md`. CI now validates the Compose file.
+Changed: OCR keeps per-page text with the claim (needed by the chat; same storage and residency as page images). English results unchanged: gold set field F1 0.99, decisions 100%, payables exact, error INR 0.
+Not verified: Compose and Caddy have not been run; the chat has only been tested with a stub model.
+
 ## 0.6.1 - 2026-12-27 - CI
 Added: GitHub Actions workflow (`.github/workflows/ci.yml`). On every push and pull request it runs the unit tests on Node 24, builds the Docker image, starts it with no officer tokens, and checks `/healthz`, a 401 from the workbench API, a non-root user and a healthy container. Not yet observed running on GitHub.
 

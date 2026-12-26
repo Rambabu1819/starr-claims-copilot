@@ -1,12 +1,46 @@
-# docker compose up --build    (reads ./.env, see .env.example)
+# On-prem install.
+#   cp .env.example .env     (fill in OFFICER_TOKENS etc.)
+#   docker compose up -d --build
+#   docker compose --profile tls up -d --build     (adds an HTTPS front, see deploy/Caddyfile)
+# Full guide: docs/ONPREM.md
 services:
   copilot:
     build: .
     env_file: .env
+    # Loopback only by default: reach it through the HTTPS front below, or set BIND=0.0.0.0 behind your own proxy/firewall.
     ports:
-      - "8080:8080"
+      - "${BIND:-127.0.0.1}:8080:8080"
     volumes:
       - claims-data:/app/data     # database, audit log, outbox, page images, OCR cache
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 4g
+    logging:                      # keep logs bounded on the host; logs hold ids and decisions, not document text
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  # Optional HTTPS front (profile "tls"). Set PUBLIC_HOST in .env to the name officers will type.
+  proxy:
+    profiles: ["tls"]
+    image: caddy:2
+    depends_on:
+      - copilot
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:-localhost}
+    ports:
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data           # the local certificate authority and certificates
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
 volumes:
   claims-data:
+  caddy-data:

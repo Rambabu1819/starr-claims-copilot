@@ -139,7 +139,10 @@ async function openClaim(id) {
       <p style="margin:8px 0 0">${src('bill_lines')}</p></div>
     ${c.llm?.interpretations?.length ? `<div class="card"><h3>Clause explanation <span class="mute">(AI-written, advisory; amounts come from the rules)</span></h3>${c.llm.interpretations.map((x) => `<div class="clause"><b>Clause ${esc(x.clause)}</b>: ${esc(x.interpretation)}<div class="mute">"${esc(x.quote)}"</div></div>`).join('')}</div>` : ''}
     <div class="card"><h3>Policy clauses cited</h3>${c.clauses.length ? c.clauses.map((x) => `<div class="clause"><b>Clause ${esc(x.clause)}</b>: ${esc(x.text || '(text not available)')}</div>`).join('') : '<span class="mute">None</span>'}</div>
-    ${c.status === 'ready' ? `<div class="card"><h3>Officer action</h3>
+    ${c.status === 'ready' ? `<div class="card" id="chatcard"><h3>Ask about this claim <span class="mute">(answers only from this claim's documents; cannot change anything)</span></h3>
+      <div id="chatlog"></div>
+      <div class="row" style="margin-top:8px"><input id="chatq" maxlength="500" placeholder="e.g. Why was the pharmacy line reduced?" style="flex:1;min-width:200px"><button class="btn" id="chatgo">Ask</button></div></div>
+    <div class="card"><h3>Officer action</h3>
       <div class="row"><button class="btn" id="approve" ${sys.decision === 'query' ? 'disabled title="A query claim cannot be approved as-is: use override"' : ''}>Approve system decision</button>
       ${me.push_enabled ? '<label><input type="checkbox" id="push" checked> push to core</label>' : ''}</div>
       <h3 style="margin-top:14px">Override</h3><div class="row"><select id="o_dec"><option>APPROVE</option><option selected>PARTIAL</option><option>REJECT</option><option>QUERY</option></select>
@@ -149,7 +152,7 @@ async function openClaim(id) {
     <div class="card"><h3>History</h3>${[...c.actions.map((a) => ({ ts: a.ts, t: `<b>${esc(a.officer)}</b> ${esc(a.action)}${a.reason ? ': ' + esc(a.reason) : ''} <small>${esc(JSON.stringify(a.before?.decision ?? a.before?.network ?? ''))} → ${esc(JSON.stringify(a.after?.decision ?? a.after?.network ?? ''))} ${a.after?.payable != null ? inr(a.after.payable) : ''}</small>` })),
       ...c.audit.filter((e) => !String(e.event).startsWith('officer')).map((e) => ({ ts: Date.parse(e.ts), t: `<span class="mute">${esc(e.actor)} · ${esc(e.event)}</span>` }))].sort((a, b) => a.ts - b.ts).map((x) => `<div>${when(x.ts)} · ${x.t}</div>`).join('') || '<span class="mute">No history yet.</span>'}
       ${c.core ? `<p><small>Core: revision ${esc(c.core.latest?.revision)} ${esc(c.core.latest?.state)} ${esc(c.core.latest?.referenceNumber || '')}</small></p>` : ''}</div>
-  </div><div class="viewer card"><h3>Source documents <small id="viewwhy"></small></h3><div class="tabs" id="ptabs">${c.pages.map((p) => `<button data-p="${p.idx}">${p.idx + 1} · ${esc(p.type)}</button>`).join('')}</div><div id="pimg" class="mute">Select a page, or click a “page ↗” link next to any field.</div></div></div>`;
+  </div><div class="viewer card"><h3>Source documents <small id="viewwhy"></small></h3><div class="tabs" id="ptabs">${c.pages.map((p) => `<button data-p="${p.idx}">${p.idx + 1} · ${esc(p.type)}${p.lang === 'hi' ? ' · हिन्दी' : ''}</button>`).join('')}</div><div id="pimg" class="mute">Select a page, or click a “page ↗” link next to any field.</div></div></div>`;
   $('#back').onclick = (e) => { e.preventDefault(); go('queue'); };
   const show = async (idx, why) => {
     document.querySelectorAll('#ptabs button').forEach((b) => b.classList.toggle('on', Number(b.dataset.p) === idx)); $('#viewwhy').textContent = why ? '· source of ' + why : '';
@@ -157,6 +160,21 @@ async function openClaim(id) {
   };
   document.querySelectorAll('#ptabs button').forEach((b) => b.onclick = () => show(Number(b.dataset.p)));
   document.querySelectorAll('a.src').forEach((a) => a.onclick = () => show(Number(a.dataset.page), a.dataset.why));
+  if ($('#chatgo')) {
+    const hist = []; const log = $('#chatlog');
+    const ask = async () => {
+      const q = $('#chatq').value.trim(); if (q.length < 3) return; $('#chatq').value = '';
+      log.insertAdjacentHTML('beforeend', `<div class="clause"><b>You</b>: ${esc(q)}</div>`);
+      try {
+        const r = await post(`/claims/${c.id}/chat`, { question: q, history: hist });
+        hist.push({ role: 'user', content: q }, { role: 'assistant', content: r.answer });
+        const cites = r.citations.map((x) => `<div class="mute">${x.page ? `<a href="#" class="cite" data-page="${x.page - 1}">page ${x.page} ↗</a>` : 'decision record'}: "${esc(x.quote)}"</div>`).join('');
+        log.insertAdjacentHTML('beforeend', `<div class="clause"><b>${r.mode === 'ai' ? 'Assistant (AI, check the citations)' : 'Search'}</b>: ${esc(r.answer)}${cites}</div>`);
+        log.querySelectorAll('a.cite').forEach((a) => a.onclick = (e) => { e.preventDefault(); show(Number(a.dataset.page), 'chat citation'); });
+      } catch (e) { log.insertAdjacentHTML('beforeend', `<div class="clause err">${esc(e.message)}</div>`); }
+    };
+    $('#chatgo').onclick = ask; $('#chatq').onkeydown = (e) => { if (e.key === 'Enter') ask(); };
+  }
   const first = c.sources?.total_billed ?? c.sources?.patient_name; if (first) show(first.page, 'total billed');
   const msg = (el, t, ok) => { $(el).innerHTML = `<div class="${ok ? 'okmsg' : 'err'}">${esc(t)}</div>`; };
   const net = async (v) => { try { const r = await post(`/claims/${c.id}/network`, { network: v }); msg('#netmsg', `Re-run: ${r.decision} ${inr(r.payable)}`, true); setTimeout(() => openClaim(c.id), 700); } catch (e) { msg('#netmsg', e.message); } };

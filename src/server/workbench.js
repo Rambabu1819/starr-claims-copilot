@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import { whoami } from './auth.js';
 import { rerunWithNetwork } from '../pipeline.js';
 import { ValidationError } from '../core/outbox.js';
+import { answer as chatAnswer } from '../chat.js';
 
 const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
 const readRaw = (req, max = 25e6) => new Promise((ok, no) => { const c = []; let n = 0; req.on('data', (b) => { n += b.length; if (n > max) { req.destroy(); no(new Error('too_large')); } else c.push(b); }); req.on('end', () => ok(Buffer.concat(c))); req.on('error', no); });
@@ -56,7 +57,7 @@ export function createWorkbench({ store, audit, outbox, jobs, enqueueJob, pushOn
       review: { state: row.review_state, decision: row.final_decision, payable: row.final_payable, reason: row.final_reason, by: row.reviewed_by, at: row.reviewed_at },
       fields: row.fields, sources: d.sources, lines: d.lines, clauses: d.clauseTexts ?? [], llm: d.llm ?? null, evidence: d.evidence ?? [], policy: d.policy,
       network: { value: row.network, source: row.network_source, hospital: d.hospital }, timings: d.timings,
-      pages: (d.pages ?? []).map((p) => ({ idx: p.idx, file: p.file, page: p.page, type: p.type, confidence: p.confidence })),
+      pages: (d.pages ?? []).map((p) => ({ idx: p.idx, file: p.file, page: p.page, type: p.type, confidence: p.confidence, lang: p.lang ?? 'en' })),
       actions: store.actions(row.id), audit: audit.read((e) => e.claimId === row.claim_id).slice(-40), core: outbox.get(row.claim_id),
     };
   }
@@ -86,7 +87,7 @@ export function createWorkbench({ store, audit, outbox, jobs, enqueueJob, pushOn
         return json(res, 202, { id: job.id }), true;
       }
 
-      const cm = p.match(/^\/claims\/([\w-]+)(?:\/(pages\/\d+|approve|override|network))?$/);
+      const cm = p.match(/^\/claims\/([\w-]+)(?:\/(pages\/\d+|approve|override|network|chat))?$/);
       if (!cm) return json(res, 404, { error: 'not_found' }), true;
       const row = store.get(cm[1]); if (!row) return json(res, 404, { error: 'unknown_claim' }), true;
       const sub = cm[2];
@@ -99,6 +100,14 @@ export function createWorkbench({ store, audit, outbox, jobs, enqueueJob, pushOn
       }
       if (m !== 'POST' || !sub) return json(res, 405, { error: 'method_not_allowed' }), true;
       if (row.status !== 'ready') return json(res, 409, { error: 'claim_not_ready' }), true;
+      if (sub === 'chat') { // read-only Q&A grounded on this claim; changes nothing
+        const cb = await body(req);
+        try {
+          const out = await chatAnswer({ question: cb.question, history: Array.isArray(cb.history) ? cb.history : [], row, detail: row.detail ?? {}, fields: row.fields ?? {} }, { audit });
+          audit.append({ actor: me.name, event: 'officer_chat', claimId: row.claim_id, mode: out.mode, citations: out.citations.length, questionChars: String(cb.question ?? '').length });
+          return json(res, 200, out), true;
+        } catch (e) { return json(res, e.status ?? 500, { error: e.message }), true; }
+      }
       const b = await body(req); const ts = Date.now(); const before = { ...sum(row), state: row.review_state };
 
       if (sub === 'approve') {

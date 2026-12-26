@@ -29,6 +29,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Compose file is valid (including the optional HTTPS proxy profile)
+        run: |
+          cp .env.example .env
+          docker compose --profile tls config -q
+          rm .env
       - name: Build image (also proves the OCR model downloads at build time)
         run: docker build -t starr-claims-copilot:ci .
       - name: Start container with no officer tokens (must fail closed)

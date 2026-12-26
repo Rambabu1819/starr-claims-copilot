@@ -108,3 +108,8 @@ See `docs/DEPLOY.md` (Docker, settings, first-deploy checks, India data residenc
 
 ## Clause explanations (optional)
 With `LLM_*` set (see `.env.example`), each claim also gets short AI-written explanations of the cited clauses, shown as advisory in the workbench. Money, decisions and flags never depend on it. Safeguards: off by default; requires an explicit India-region acknowledgement and host allow-list; sends no names, dates or ids; drops any quote not found verbatim in the clause; ignores failures. Verified with unit tests against a stub model only.
+
+## Bonus features
+- **Hindi pages:** printed Devanagari pages are detected and read, then routed to an officer (`query`) rather than parsed. Handwriting is not supported. See CHANGELOG 0.7.0 for limits.
+- **Officer chat:** "Ask about this claim" in the claim view. Answers only from that claim's documents and decision record, with page citations; cannot change anything. Search mode works with no model; AI mode needs an approved India-region endpoint (`LLM_*`, `LLM_ALLOW_DOCUMENT_TEXT=1`).
+- **On-prem:** `docker compose up -d --build`; see `docs/ONPREM.md`.

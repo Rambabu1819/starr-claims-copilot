@@ -2,7 +2,7 @@
 // preprocessing variants until their lines reconcile with the printed total.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ocrImage } from './ocr.js';
+import { ocrImage, devanagariRatio } from './ocr.js';
 import { preprocess, VARIANTS } from './pages.js';
 import { classifyPage } from './classify.js';
 import { parseBill, parseDischarge, parseId, parseRx, parseLab } from './parse.js';
@@ -14,6 +14,15 @@ async function ocrCached(page, variant) {
   const r = await ocrImage(await preprocess(page.image, variant));
   fs.mkdirSync(CACHE, { recursive: true }); fs.writeFileSync(f, JSON.stringify(r));
   return r;
+}
+
+// Hindi/Devanagari fallback (printed text via the 'hin' model; cached). Returns null unless the page is mostly Devanagari.
+async function readHindi(page) {
+  const f = path.join(CACHE, `${page.sha}.hin.json`);
+  let r;
+  if (fs.existsSync(f)) r = JSON.parse(fs.readFileSync(f, 'utf8'));
+  else { r = await ocrImage(await preprocess(page.image, 'plain'), 'hin+eng'); fs.mkdirSync(CACHE, { recursive: true }); fs.writeFileSync(f, JSON.stringify(r)); }
+  return devanagariRatio(r.text) >= 0.2 ? r : null;
 }
 
 export async function extractPage(page, onStep = () => {}) {
@@ -37,6 +46,10 @@ export async function extractPage(page, onStep = () => {}) {
   }
   r = best.r; const parsed = best.parsed; const variant = best.variant;
   onStep(page, type);
+  if (type === 'other') { // English could not classify it: is it a Hindi page?
+    const hi = await readHindi(page);
+    if (hi) return { ...base(page), type: 'other', lang: 'hi', confidence: Math.round(hi.confidence), variant: 'hin', tried: [...tried, 'hin'], text: hi.text, data: null };
+  }
   return { ...base(page), type, confidence: Math.round(r.confidence), variant, tried, text: r.text, data: parsed };
 }
 const base = (p) => ({ file: p.file, page: p.page, sha: p.sha });

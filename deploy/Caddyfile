@@ -1,0 +1,11 @@
+# HTTPS front for on-prem installs. "tls internal" uses Caddy's own certificate authority:
+# import its root certificate on officers' machines (see docs/ONPREM.md), or replace the line with
+#   tls /certs/your.crt /certs/your.key
+# to use a certificate from Starr's own CA.
+{$PUBLIC_HOST} {
+	tls internal
+	request_body {
+		max_size 30MB
+	}
+	reverse_proxy copilot:8080
+}
