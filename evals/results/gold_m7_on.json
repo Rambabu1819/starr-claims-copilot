@@ -1,0 +1,477 @@
+{
+ "summary": {
+  "claims": 20,
+  "field_f1": 0.99,
+  "decision_accuracy": 1,
+  "payable_exact": 1,
+  "payable_mae_inr": 0,
+  "wall_s": 53,
+  "avg_claim_latency_s": 30.2
+ },
+ "detail": [
+  {
+   "claim": "CLM001",
+   "status": "ready",
+   "decision": [
+    "approve",
+    "approve"
+   ],
+   "payable": [
+    51300,
+    51300
+   ],
+   "err": 0,
+   "fields": {
+    "patient_name": true,
+    "admission_date": true,
+    "discharge_date": true,
+    "diagnosis": true,
+    "total_billed": true
+   },
+   "flags": [],
+   "claim_type": "inpatient",
+   "ms": 8213
+  },
+  {
+   "claim": "CLM002",
+   "status": "ready",
+   "decision": [
+    "partial",
+    "partial"
+   ],
+   "payable": [
+    29900,
+    29900
+   ],
+   "err": 0,
+   "fields": {
+    "patient_name": true,
+    "admission_date": true,
+    "discharge_date": true,
+    "diagnosis": true,
+    "total_billed": true
+   },
+   "flags": [],
+   "claim_type": "inpatient",
+   "ms": 9168
+  },
+  {
+   "claim": "CLM003",
+   "status": "ready",
+   "decision": [
+    "partial",
+    "partial"
+   ],
+   "payable": [
+    83767,
+    83767
+   ],
+   "err": 0,
+   "fields": {
+    "patient_name": true,
+    "admission_date": true,
+    "discharge_date": true,
+    "diagnosis": true,
+    "total_billed": true
+   },
+   "flags": [],
+   "claim_type": "inpatient",
+   "ms": 13269
+  },
+  {
+   "claim": "CLM004",
+   "status": "ready",
+   "decision": [
+    "approve",
+    "approve"
+   ],
+   "payable": [
+    35700,
+    35700
+   ],
+   "err": 0,
+   "fields": {
+    "patient_name": true,
+    "admission_date": true,
+    "discharge_date": true,
+    "diagnosis": true,
+    "total_billed": true
+   },
+   "flags": [],
+   "claim_type": "inpatient",
+   "ms": 13270
+  },
+  {
+   "claim": "CLM005",
+   "status": "ready",
+   "decision": [
+    "partial",
+    "partial"
+   ],
+   "payable": [
+    33733,
+    33733
+   ],
+   "err": 0,
+   "fields": {
+    "patient_name": true,
+    "admission_date": true,
+    "discharge_date": true,
+    "diagnosis": true,
+    "total_billed": true
+   },
+   "flags": [],
+   "claim_type": "inpatient",
+   "ms": 18335
+  },
+  {
+   "claim": "CLM006",
+   "status": "ready",
+   "decision": [
+    "approve",
+    "approve"
+   ],
+   "payable": [
+    84400,
+    84400
+   ],
+   "err": 0,
+   "fields": {
+    "patient_name": true,
+    "admission_date": true,
+    "discharge_date": true,
+    "diagnosis": true,
+    "total_billed": true
+   },
+   "flags": [],
+   "claim_type": "inpatient",
+   "ms": 19344
+  },
+  {
+   "claim": "CLM007",
+   "status": "ready",
+   "decision": [
+    "approve",
+    "approve"
+   ],
+   "payable": [
+    83900,
+    83900
+   ],
+   "err": 0,
+   "fields": {
+    "patient_name": true,
+    "admission_date": true,
+    "discharge_date": true,
+    "diagnosis": true,
+    "total_billed": true
+   },
+   "flags": [],
+   "claim_type": "inpatient",
+   "ms": 24408
+  },
+  {
+   "claim": "CLM008",
+   "status": "ready",
+   "decision": [
+    "query",
+    "query"
+   ],
+   "payable": [
+    43743,
+    43743
+   ],
+   "err": 0,
+   "fields": {
+    "patient_name": true,
+    "admission_date": true,
+    "discharge_date": true,
+    "diagnosis": true,
+    "total_billed": true
+   },
+   "flags": [
+    "total_mismatch"
+   ],
+   "claim_type": "inpatient",
+   "ms": 29469
+  },
+  {
+   "claim": "CLM009",
+   "status": "ready",
+   "decision": [
+    "partial",
+    "partial"
+   ],
+   "payable": [
+    100080,
+    100080
+   ],
+   "err": 0,
+   "fields": {
+    "patient_name": true,
+    "admission_date": true,
+    "discharge_date": true,
+    "diagnosis": true,
+    "total_billed": true
+   },
+   "flags": [],
+   "claim_type": "inpatient",
+   "ms": 24403
+  },
+  {
+   "claim": "CLM010",
+   "status": "ready",
+   "decision": [
+    "partial",
+    "partial"
+   ],
+   "payable": [
+    44145,
+    44145
+   ],
+   "err": 0,
+   "fields": {
+    "patient_name": true,
+    "admission_date": true,
+    "discharge_date": true,
+    "diagnosis": true,
+    "total_billed": true
+   },
+   "flags": [],
+   "claim_type": "inpatient",
+   "ms": 29468
+  },
+  {
+   "claim": "CLM011",
+   "status": "ready",
+   "decision": [
+    "approve",
+    "approve"
+   ],
+   "payable": [
+    114500,
+    114500
+   ],
+   "err": 0,
+   "fields": {
+    "patient_name": true,
+    "admission_date": true,
+    "discharge_date": true,
+    "diagnosis": true,
+    "total_billed": true
+   },
+   "flags": [],
+   "claim_type": "inpatient",
+   "ms": 34541
+  },
+  {
+   "claim": "CLM012",
+   "status": "ready",
+   "decision": [
+    "partial",
+    "partial"
+   ],
+   "payable": [
+    40000,
+    40000
+   ],
+   "err": 0,
+   "fields": {
+    "patient_name": true,
+    "admission_date": true,
+    "discharge_date": true,
+    "diagnosis": true,
+    "total_billed": true
+   },
+   "flags": [],
+   "claim_type": "inpatient",
+   "ms": 32511
+  },
+  {
+   "claim": "CLM013",
+   "status": "ready",
+   "decision": [
+    "partial",
+    "partial"
+   ],
+   "payable": [
+    24000,
+    24000
+   ],
+   "err": 0,
+   "fields": {
+    "patient_name": true,
+    "admission_date": true,
+    "discharge_date": true,
+    "diagnosis": true,
+    "total_billed": true
+   },
+   "flags": [],
+   "claim_type": "inpatient",
+   "ms": 36567
+  },
+  {
+   "claim": "CLM014",
+   "status": "ready",
+   "decision": [
+    "partial",
+    "partial"
+   ],
+   "payable": [
+    56080,
+    56080
+   ],
+   "err": 0,
+   "fields": {
+    "patient_name": true,
+    "admission_date": true,
+    "discharge_date": true,
+    "diagnosis": true,
+    "total_billed": true
+   },
+   "flags": [],
+   "claim_type": "inpatient",
+   "ms": 35557
+  },
+  {
+   "claim": "CLM015",
+   "status": "ready",
+   "decision": [
+    "partial",
+    "partial"
+   ],
+   "payable": [
+    59845,
+    59845
+   ],
+   "err": 0,
+   "fields": {
+    "patient_name": true,
+    "admission_date": true,
+    "discharge_date": true,
+    "diagnosis": true,
+    "total_billed": true
+   },
+   "flags": [],
+   "claim_type": "inpatient",
+   "ms": 43641
+  },
+  {
+   "claim": "CLM016",
+   "status": "ready",
+   "decision": [
+    "query",
+    "query"
+   ],
+   "payable": [
+    40000,
+    40000
+   ],
+   "err": 0,
+   "fields": {
+    "patient_name": true,
+    "admission_date": true,
+    "discharge_date": false,
+    "diagnosis": true,
+    "total_billed": true
+   },
+   "flags": [
+    "impossible_dates"
+   ],
+   "claim_type": "inpatient",
+   "ms": 39611
+  },
+  {
+   "claim": "CLM017",
+   "status": "ready",
+   "decision": [
+    "approve",
+    "approve"
+   ],
+   "payable": [
+    131400,
+    131400
+   ],
+   "err": 0,
+   "fields": {
+    "patient_name": true,
+    "admission_date": true,
+    "discharge_date": true,
+    "diagnosis": true,
+    "total_billed": true
+   },
+   "flags": [],
+   "claim_type": "inpatient",
+   "ms": 43641
+  },
+  {
+   "claim": "CLM018",
+   "status": "ready",
+   "decision": [
+    "partial",
+    "partial"
+   ],
+   "payable": [
+    24000,
+    24000
+   ],
+   "err": 0,
+   "fields": {
+    "patient_name": true,
+    "admission_date": true,
+    "discharge_date": true,
+    "diagnosis": true,
+    "total_billed": true
+   },
+   "flags": [],
+   "claim_type": "inpatient",
+   "ms": 48716
+  },
+  {
+   "claim": "CLM019",
+   "status": "ready",
+   "decision": [
+    "partial",
+    "partial"
+   ],
+   "payable": [
+    33522,
+    33522
+   ],
+   "err": 0,
+   "fields": {
+    "patient_name": true,
+    "admission_date": true,
+    "discharge_date": true,
+    "diagnosis": true,
+    "total_billed": true
+   },
+   "flags": [],
+   "claim_type": "inpatient",
+   "ms": 46686
+  },
+  {
+   "claim": "CLM020",
+   "status": "ready",
+   "decision": [
+    "partial",
+    "partial"
+   ],
+   "payable": [
+    35000,
+    35000
+   ],
+   "err": 0,
+   "fields": {
+    "patient_name": true,
+    "admission_date": true,
+    "discharge_date": true,
+    "diagnosis": true,
+    "total_billed": true
+   },
+   "flags": [],
+   "claim_type": "inpatient",
+   "ms": 52755
+  }
+ ]
+}

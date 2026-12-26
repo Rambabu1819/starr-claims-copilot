@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "eval:rules": "node evals/run_rules_evals.mjs"
+    "eval:m7": "node evals/run_m7.mjs",
+    "eval:gold": "node evals/run_gold.mjs"
   },
   "engines": {
     "node": ">=20"

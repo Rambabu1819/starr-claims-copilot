@@ -1,0 +1,298 @@
+{
+ "summary": {
+  "cases": 8,
+  "before_pass_new_expectations": "1/8",
+  "before_matches_old_rules": "8/8",
+  "after_pass_new_expectations": "8/8",
+  "payable_abs_error_inr": {
+   "before_vs_new": 21750,
+   "after_vs_new": 0
+  },
+  "claim_type_correct": {
+   "before": "4/8",
+   "after": "8/8"
+  }
+ },
+ "rows": [
+  {
+   "id": "M7-01",
+   "title": "Day-care only: dialysis, same-date, in-network (Smart)",
+   "expect": {
+    "before": {
+     "decision": "partial",
+     "payable": 17500,
+     "claim_type": "inpatient"
+    },
+    "after": {
+     "decision": "partial",
+     "payable": 20000,
+     "claim_type": "daycare"
+    }
+   },
+   "before": {
+    "got": {
+     "decision": "partial",
+     "payable": 17500,
+     "claim_type": "inpatient",
+     "flags": []
+    },
+    "ok_old_rules": true,
+    "ok_new_rules": false
+   },
+   "after": {
+    "got": {
+     "decision": "partial",
+     "payable": 20000,
+     "claim_type": "daycare",
+     "flags": []
+    },
+    "ok_new_rules": true
+   }
+  },
+  {
+   "id": "M7-02",
+   "title": "Day-care by discharge text, crosses midnight (<24h), Senior 20% co-pay",
+   "expect": {
+    "before": {
+     "decision": "partial",
+     "payable": 48000,
+     "claim_type": "inpatient"
+    },
+    "after": {
+     "decision": "partial",
+     "payable": 48000,
+     "claim_type": "daycare"
+    }
+   },
+   "before": {
+    "got": {
+     "decision": "partial",
+     "payable": 48000,
+     "claim_type": "inpatient",
+     "flags": []
+    },
+    "ok_old_rules": true,
+    "ok_new_rules": false
+   },
+   "after": {
+    "got": {
+     "decision": "partial",
+     "payable": 48000,
+     "claim_type": "daycare",
+     "flags": []
+    },
+    "ok_new_rules": true
+   }
+  },
+  {
+   "id": "M7-03",
+   "title": "Non-network only (Smart, under 61): 15% co-pay",
+   "expect": {
+    "before": {
+     "decision": "approve",
+     "payable": 50000,
+     "claim_type": "inpatient"
+    },
+    "after": {
+     "decision": "partial",
+     "payable": 42500,
+     "claim_type": "inpatient"
+    }
+   },
+   "before": {
+    "got": {
+     "decision": "approve",
+     "payable": 50000,
+     "claim_type": "inpatient",
+     "flags": []
+    },
+    "ok_old_rules": true,
+    "ok_new_rules": false
+   },
+   "after": {
+    "got": {
+     "decision": "partial",
+     "payable": 42500,
+     "claim_type": "inpatient",
+     "flags": []
+    },
+    "ok_new_rules": true
+   }
+  },
+  {
+   "id": "M7-04",
+   "title": "Brief example: Senior + non-network, 20%+15% capped at 30%",
+   "expect": {
+    "before": {
+     "decision": "partial",
+     "payable": 40000,
+     "claim_type": "inpatient"
+    },
+    "after": {
+     "decision": "partial",
+     "payable": 35000,
+     "claim_type": "inpatient"
+    }
+   },
+   "before": {
+    "got": {
+     "decision": "partial",
+     "payable": 40000,
+     "claim_type": "inpatient",
+     "flags": []
+    },
+    "ok_old_rules": true,
+    "ok_new_rules": false
+   },
+   "after": {
+    "got": {
+     "decision": "partial",
+     "payable": 35000,
+     "claim_type": "inpatient",
+     "flags": []
+    },
+    "ok_new_rules": true
+   }
+  },
+  {
+   "id": "M7-05",
+   "title": "Both: day-care cataract + non-network (Senior)",
+   "expect": {
+    "before": {
+     "decision": "partial",
+     "payable": 24000,
+     "claim_type": "inpatient"
+    },
+    "after": {
+     "decision": "partial",
+     "payable": 21000,
+     "claim_type": "daycare"
+    }
+   },
+   "before": {
+    "got": {
+     "decision": "partial",
+     "payable": 24000,
+     "claim_type": "inpatient",
+     "flags": []
+    },
+    "ok_old_rules": true,
+    "ok_new_rules": false
+   },
+   "after": {
+    "got": {
+     "decision": "partial",
+     "payable": 21000,
+     "claim_type": "daycare",
+     "flags": []
+    },
+    "ok_new_rules": true
+   }
+  },
+  {
+   "id": "M7-06",
+   "title": "Cut-off: admitted 31 Dec 2026, same-day, non-network -> OLD rules",
+   "expect": {
+    "before": {
+     "decision": "approve",
+     "payable": 25000,
+     "claim_type": "inpatient"
+    },
+    "after": {
+     "decision": "approve",
+     "payable": 25000,
+     "claim_type": "inpatient"
+    }
+   },
+   "before": {
+    "got": {
+     "decision": "approve",
+     "payable": 25000,
+     "claim_type": "inpatient",
+     "flags": []
+    },
+    "ok_old_rules": true,
+    "ok_new_rules": true
+   },
+   "after": {
+    "got": {
+     "decision": "approve",
+     "payable": 25000,
+     "claim_type": "inpatient",
+     "flags": []
+    },
+    "ok_new_rules": true
+   }
+  },
+  {
+   "id": "M7-07",
+   "title": "Cut-off: admitted 1 Jan 2027, same-day, non-network -> NEW rules",
+   "expect": {
+    "before": {
+     "decision": "approve",
+     "payable": 25000,
+     "claim_type": "inpatient"
+    },
+    "after": {
+     "decision": "partial",
+     "payable": 21250,
+     "claim_type": "daycare"
+    }
+   },
+   "before": {
+    "got": {
+     "decision": "approve",
+     "payable": 25000,
+     "claim_type": "inpatient",
+     "flags": []
+    },
+    "ok_old_rules": true,
+    "ok_new_rules": false
+   },
+   "after": {
+    "got": {
+     "decision": "partial",
+     "payable": 21250,
+     "claim_type": "daycare",
+     "flags": []
+    },
+    "ok_new_rules": true
+   }
+  },
+  {
+   "id": "M7-08",
+   "title": "Network status unknown (workbench case): no co-pay applied, sent to officer",
+   "expect": {
+    "before": {
+     "decision": "approve",
+     "payable": 50000,
+     "claim_type": "inpatient"
+    },
+    "after": {
+     "decision": "query",
+     "payable": 50000,
+     "claim_type": "inpatient"
+    }
+   },
+   "before": {
+    "got": {
+     "decision": "approve",
+     "payable": 50000,
+     "claim_type": "inpatient",
+     "flags": []
+    },
+    "ok_old_rules": true,
+    "ok_new_rules": false
+   },
+   "after": {
+    "got": {
+     "decision": "query",
+     "payable": 50000,
+     "claim_type": "inpatient",
+     "flags": []
+    },
+    "ok_new_rules": true
+   }
+  }
+ ]
+}

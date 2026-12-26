@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.2.0 - 2026-12-26 - M7 change request (Starr Health policy year 2027)
+## 0.2.0 - 2026-12-27 - M7 change request (Starr Health policy year 2027)
+
+Shipped 2026-12-27 (rules engine first pushed 2026-12-26; hook `claim_type`, evals and docs completed 2026-12-27).
 
 Rules are now versioned by ADMISSION date (`src/rules/versions.js`). Admission on or after
 2027-01-01 uses rules `2027`; earlier admissions keep rules `2026` unchanged, so claims already
@@ -23,5 +25,15 @@ in the queue are adjudicated exactly as before.
 ### Why
 Starr Health approved both changes for the new policy year.
 
-### Tests
-`npm test` - includes 31 Dec 2026 / 1 Jan 2027 cut-off cases.
+### Rollout (claims already in the queue are not touched)
+- The rules version is chosen from the claim's ADMISSION date, never the processing date, and the version is
+  returned in the audit detail (`rulesVersion`). A claim admitted on or before 31 Dec 2026 is adjudicated
+  exactly as before, whenever it is processed.
+- Kill switch: `RULES_FORCE_VERSION=2026` makes every claim use the old rules (rollback without a deploy).
+  Proven: with it on, 8/8 M7 cases reproduce the pre-change behaviour and the 20 gold claims are identical.
+- The hook contract is unchanged except for the one new field `claim_type`.
+
+### Tests and evals
+- `npm test`: 22 unit tests, including the 31 Dec 2026 / 1 Jan 2027 cut-off.
+- `npm run eval:m7`: 8 new end-to-end cases (rendered documents -> OCR -> live sandbox policy -> rules), before vs after.
+  Results in README.

@@ -1,0 +1,185 @@
+[
+ {
+  "id": "M7-01",
+  "title": "Day-care only: dialysis, same-date, in-network (Smart)",
+  "policy_number": "STH2402405",
+  "network": true,
+  "files": [
+   "M7-01/scan_03.jpg",
+   "M7-01/IMG_4000.jpg",
+   "M7-01/IMG_5000.jpg"
+  ],
+  "expect": {
+   "before": {
+    "decision": "partial",
+    "payable": 17500,
+    "claim_type": "inpatient"
+   },
+   "after": {
+    "decision": "partial",
+    "payable": 20000,
+    "claim_type": "daycare"
+   }
+  }
+ },
+ {
+  "id": "M7-02",
+  "title": "Day-care by discharge text, crosses midnight (<24h), Senior 20% co-pay",
+  "policy_number": "STH2400962",
+  "network": true,
+  "files": [
+   "M7-02/scan_03.jpg",
+   "M7-02/IMG_4001.jpg",
+   "M7-02/IMG_5001.jpg"
+  ],
+  "expect": {
+   "before": {
+    "decision": "partial",
+    "payable": 48000,
+    "claim_type": "inpatient"
+   },
+   "after": {
+    "decision": "partial",
+    "payable": 48000,
+    "claim_type": "daycare"
+   }
+  }
+ },
+ {
+  "id": "M7-03",
+  "title": "Non-network only (Smart, under 61): 15% co-pay",
+  "policy_number": "STH2402405",
+  "network": false,
+  "files": [
+   "M7-03/scan_03.jpg",
+   "M7-03/IMG_4002.jpg",
+   "M7-03/IMG_5002.jpg"
+  ],
+  "expect": {
+   "before": {
+    "decision": "approve",
+    "payable": 50000,
+    "claim_type": "inpatient"
+   },
+   "after": {
+    "decision": "partial",
+    "payable": 42500,
+    "claim_type": "inpatient"
+   }
+  }
+ },
+ {
+  "id": "M7-04",
+  "title": "Brief example: Senior + non-network, 20%+15% capped at 30%",
+  "policy_number": "STH2400962",
+  "network": false,
+  "files": [
+   "M7-04/scan_03.jpg",
+   "M7-04/IMG_4003.jpg",
+   "M7-04/IMG_5003.jpg"
+  ],
+  "expect": {
+   "before": {
+    "decision": "partial",
+    "payable": 40000,
+    "claim_type": "inpatient"
+   },
+   "after": {
+    "decision": "partial",
+    "payable": 35000,
+    "claim_type": "inpatient"
+   }
+  }
+ },
+ {
+  "id": "M7-05",
+  "title": "Both: day-care cataract + non-network (Senior)",
+  "policy_number": "STH2400962",
+  "network": false,
+  "files": [
+   "M7-05/scan_03.jpg",
+   "M7-05/IMG_4004.jpg",
+   "M7-05/IMG_5004.jpg"
+  ],
+  "expect": {
+   "before": {
+    "decision": "partial",
+    "payable": 24000,
+    "claim_type": "inpatient"
+   },
+   "after": {
+    "decision": "partial",
+    "payable": 21000,
+    "claim_type": "daycare"
+   }
+  }
+ },
+ {
+  "id": "M7-06",
+  "title": "Cut-off: admitted 31 Dec 2026, same-day, non-network -> OLD rules",
+  "policy_number": "STH2402405",
+  "network": false,
+  "files": [
+   "M7-06/scan_03.jpg",
+   "M7-06/IMG_4005.jpg",
+   "M7-06/IMG_5005.jpg"
+  ],
+  "expect": {
+   "before": {
+    "decision": "approve",
+    "payable": 25000,
+    "claim_type": "inpatient"
+   },
+   "after": {
+    "decision": "approve",
+    "payable": 25000,
+    "claim_type": "inpatient"
+   }
+  }
+ },
+ {
+  "id": "M7-07",
+  "title": "Cut-off: admitted 1 Jan 2027, same-day, non-network -> NEW rules",
+  "policy_number": "STH2402405",
+  "network": false,
+  "files": [
+   "M7-07/scan_03.jpg",
+   "M7-07/IMG_4006.jpg",
+   "M7-07/IMG_5006.jpg"
+  ],
+  "expect": {
+   "before": {
+    "decision": "approve",
+    "payable": 25000,
+    "claim_type": "inpatient"
+   },
+   "after": {
+    "decision": "partial",
+    "payable": 21250,
+    "claim_type": "daycare"
+   }
+  }
+ },
+ {
+  "id": "M7-08",
+  "title": "Network status unknown (workbench case): no co-pay applied, sent to officer",
+  "policy_number": "STH2402405",
+  "files": [
+   "M7-08/scan_03.jpg",
+   "M7-08/IMG_4007.jpg",
+   "M7-08/IMG_5007.jpg"
+  ],
+  "expect": {
+   "before": {
+    "decision": "approve",
+    "payable": 50000,
+    "claim_type": "inpatient"
+   },
+   "after": {
+    "decision": "query",
+    "payable": 50000,
+    "claim_type": "inpatient"
+   }
+  }
+ }
+]
