@@ -46,4 +46,18 @@ export class CoreClient {
       gender: tag(xml, 'Gender'), dateOfBirth: tag(xml, 'DateOfBirth'), sumInsured: Number(tag(xml, 'SumInsured')), firstPolicyStartDate: tag(xml, 'FirstPolicyStartDate'),
     };
   }
+  // RequestId is mandatory: without it every call creates a NEW submission at the core. The core also
+  // returns the FIRST result for a repeated RequestId even if the payload differs, so callers must
+  // change the RequestId whenever the decision changes (see outbox.js).
+  async submitDecision({ claimId, decision, payableAmount, remarks = '', requestId }) {
+    if (!requestId) throw new CoreError('INVALID_REQUEST', 'RequestId is required by this client (idempotency)');
+    const xml = await this.call('SubmitClaimDecision', (t) => `<c:SessionToken>${t}</c:SessionToken><c:ClaimId>${esc(claimId)}</c:ClaimId><c:Decision>${esc(decision)}</c:Decision><c:PayableAmount>${esc(payableAmount)}</c:PayableAmount><c:Remarks>${esc(String(remarks).slice(0, 500))}</c:Remarks><c:RequestId>${esc(requestId)}</c:RequestId>`);
+    return { referenceNumber: tag(xml, 'ReferenceNumber') || null, status: tag(xml, 'Status') || null };
+  }
+  // Unknown claims are not a fault: the core answers PENDING with empty fields.
+  async getClaimStatus(claimId) {
+    const xml = await this.call('GetClaimStatus', (t) => `<c:SessionToken>${t}</c:SessionToken><c:ClaimId>${esc(claimId)}</c:ClaimId>`);
+    const amt = tag(xml, 'PayableAmount');
+    return { status: tag(xml, 'Status') || null, referenceNumber: tag(xml, 'ReferenceNumber') || null, payableAmount: amt ? Number(amt) : null };
+  }
 }

@@ -6,6 +6,8 @@ import crypto from 'node:crypto';
 import { CoreClient } from '../core/soap.js';
 import { processClaim } from '../pipeline.js';
 import { closeOcr } from '../ingest/ocr.js';
+import { DecisionOutbox, ValidationError } from '../core/outbox.js';
+import { AuditLog } from '../audit.js';
 
 const historyFile = () => process.env.HISTORY_FILE ?? 'data/history.json'; // read lazily so tests/evals can override
 const loadHistory = () => { try { return JSON.parse(fs.readFileSync(historyFile(), 'utf8')); } catch { return []; } };
@@ -23,10 +25,14 @@ async function download(url, tries = 3) {
   }
 }
 
-export function createApp({ core = new CoreClient(), concurrency = Number(process.env.WORKERS ?? 2), maxAttempts = 3 } = {}) {
+export function createApp({ core = new CoreClient(), concurrency = Number(process.env.WORKERS ?? 2), maxAttempts = 3, audit = new AuditLog(), outbox = new DecisionOutbox({ core, audit }) } = {}) {
   const jobs = new Map(); const queue = []; let active = 0;
   const history = loadHistory();
   const deps = { core, history };
+  const pushOn = () => process.env.CORE_PUSH_ENABLED === '1';
+  const authed = (req) => !process.env.ADMIN_TOKEN || req.headers.authorization === `Bearer ${process.env.ADMIN_TOKEN}`;
+  const remarksFor = (job) => `[${job.result.claim_type}|rules ${job.detail?.rulesVersion ?? '?'}] ${job.detail?.reason ?? ''}`.slice(0, 500);
+  const pushJob = (job, o = {}) => outbox.push({ claimId: job.claim_id, decision: o.decision ?? job.result.decision, payableAmount: o.payableAmount ?? job.result.payable_amount, remarks: o.remarks ?? remarksFor(job), actor: o.actor ?? 'system', force: !!o.force });
 
   async function run(job) {
     job.status = 'processing';
@@ -35,7 +41,10 @@ export function createApp({ core = new CoreClient(), concurrency = Number(proces
         job.progress.push({ at: Date.now(), step: 'download', msg: `Downloading ${job.urls.length} file(s)` });
         job.files = await Promise.all(job.urls.map((u) => download(u)));
         const out = await processClaim(job, deps, (step, msg) => job.progress.push({ at: Date.now(), step, msg }));
-        job.result = out.hook; job.detail = out.detail; job.status = 'ready'; saveHistory(history); job.files = null; return;
+        job.result = out.hook; job.detail = out.detail; job.status = 'ready'; saveHistory(history); job.files = null;
+        audit.append({ actor: 'system', event: 'claim_adjudicated', claimId: job.claim_id, decision: job.result.decision, payableAmount: job.result.payable_amount, claimType: job.result.claim_type, rulesVersion: job.detail.rulesVersion, fraudFlags: job.result.fraud_flags });
+        if (pushOn() && process.env.CORE_AUTOPUSH === '1') pushJob(job).catch((e) => audit.append({ actor: 'system', event: 'core_autopush_error', claimId: job.claim_id, error: e.message }));
+        return;
       } catch (e) {
         job.progress.push({ at: Date.now(), step: 'error', msg: `Attempt ${job.attempts} failed: ${e.message}` });
         if (job.attempts >= maxAttempts) { job.status = 'failed'; job.error = e.message; job.files = null; return; }
@@ -76,10 +85,27 @@ export function createApp({ core = new CoreClient(), concurrency = Number(proces
         const job = jobs.get(d[1]); if (!job) return json(res, 404, { error: 'unknown_claim' });
         return json(res, 200, { id: job.id, claim_id: job.claim_id, status: job.status, attempts: job.attempts, progress: job.progress, result: job.result, detail: job.detail, error: job.error });
       }
+      // ---- core integration (writes to the core system: opt-in and token-protected) ----
+      const pm = url.pathname.match(/^\/api\/claims\/([\w-]+)\/(push|core)$/);
+      if (pm || url.pathname === '/api/core/reconcile') {
+        if (!pushOn()) return json(res, 404, { error: 'core_push_disabled' });
+        if (!authed(req)) return json(res, 401, { error: 'unauthorized' });
+        if (url.pathname === '/api/core/reconcile' && req.method === 'POST') return json(res, 200, { reconciled: await outbox.reconcileAll() });
+        const job = jobs.get(pm[1]) ?? [...jobs.values()].find((j) => j.claim_id === pm[1]);
+        if (req.method === 'POST' && pm[2] === 'push') {
+          if (!job || job.status !== 'ready') return json(res, 409, { error: 'claim_not_ready' });
+          const b = JSON.parse((await readBody(req)) || '{}');
+          return json(res, 200, await pushJob(job, b)); // b may carry an officer override {decision,payableAmount,remarks,actor,force}
+        }
+        if (req.method === 'GET' && pm[2] === 'core') return json(res, 200, outbox.get(job?.claim_id ?? pm[1]) ?? { error: 'nothing_pushed' });
+        if (req.method === 'POST' && pm[2] === 'core') return json(res, 200, await outbox.reconcile(job?.claim_id ?? pm[1]));
+      }
       return json(res, 404, { error: 'not_found' });
-    } catch (e) { return json(res, 500, { error: e.message }); }
+    } catch (e) {
+      if (e instanceof ValidationError) return json(res, 400, { error: e.message }); return json(res, 500, { error: e.message }); }
   });
-  return { server, jobs, async close() { server.close(); await closeOcr(); } };
+  if (pushOn() && Number(process.env.RECONCILE_INTERVAL_S ?? 60) > 0) setInterval(() => outbox.reconcileAll().catch(() => {}), Number(process.env.RECONCILE_INTERVAL_S ?? 60) * 1000).unref();
+  return { server, jobs, outbox, audit, async close() { server.close(); await closeOcr(); } };
 }
 
 if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}`) {

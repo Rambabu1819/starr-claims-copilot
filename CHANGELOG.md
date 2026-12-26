@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.0 - 2026-12-27 - Core push (M6) and audit trail
+Added: idempotent `SubmitClaimDecision` outbox with revisioned RequestIds, retries, crash recovery, `GetClaimStatus` reconcile, officer-override push, hash-chained audit log. Off by default (`CORE_PUSH_ENABLED=1`). The eval hook contract is unchanged.
+
 ## 0.2.0 - 2026-12-27 - M7 change request (Starr Health policy year 2027)
 
 Shipped 2026-12-27 (rules engine first pushed 2026-12-26; hook `claim_type`, evals and docs completed 2026-12-27).
