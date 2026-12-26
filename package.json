@@ -1,0 +1,11 @@
+{
+  "name": "starr-claims-copilot",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "eval:rules": "node evals/run_rules_evals.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
