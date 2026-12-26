@@ -136,5 +136,8 @@ export function createApp({ core = new CoreClient(), concurrency = Number(proces
 
 if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}`) {
   const port = Number(process.env.PORT ?? 8080);
-  createApp().server.listen(port, () => console.log(`listening on ${port}; eval hook ${process.env.EVAL_HOOK_ENABLED === '1' ? 'ENABLED' : 'disabled'}`));
+  const app = createApp();
+  app.server.listen(port, process.env.HOST ?? '0.0.0.0', () => console.log(`listening on ${port}; eval hook ${process.env.EVAL_HOOK_ENABLED === '1' ? 'ENABLED' : 'disabled'}`));
+  // Containers stop with SIGTERM: stop accepting requests, let state reach disk, exit. Unfinished claims are re-queued from SQLite on the next start.
+  for (const sig of ['SIGTERM', 'SIGINT']) process.once(sig, () => { console.log(`${sig}: shutting down`); const t = setTimeout(() => process.exit(0), 8000); app.close().finally(() => { clearTimeout(t); process.exit(0); }); });
 }

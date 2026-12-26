@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.0 - 2026-12-27 - Deployment hardening
+Added: Dockerfile (Node 24, non-root, health check, OCR model baked in at build), docker-compose, `.env.example`, `docs/DEPLOY.md`, `docs/M1_PLAN.md`. `REQUIRE_OFFICER_TOKENS=1` makes the workbench fail closed when no tokens are set. Graceful SIGTERM shutdown. Fixed: OCR language data was never cached because the cache folder was not created, so a start without internet would fail. Node engine range corrected to >=22.13 (node:sqlite). Not verified: the Docker image has not been built or run.
+
 ## 0.4.0 - 2026-12-27 - Officer workbench (M5)
 Added: persistent queue (SQLite), claim view with field-to-source-page links and policy clause text, approve/override with mandatory reason, officer-set network status with rules re-run, multi-file upload, turnaround/override metrics, restart recovery, officer token auth. Reason wording for the non-network co-pay clarified. The eval hook contract is unchanged.
 

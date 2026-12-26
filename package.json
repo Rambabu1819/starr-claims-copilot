@@ -9,7 +9,7 @@
     "eval:gold": "node evals/run_gold.mjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13"
   },
   "dependencies": {
     "sharp": "^0.35.6",

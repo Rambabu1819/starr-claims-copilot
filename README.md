@@ -102,3 +102,6 @@ EVAL_HOOK_ENABLED=1 OFFICER_TOKENS="asha:tok1,ravi:tok2" PORT=8080 node src/serv
 - **Auth.** `OFFICER_TOKENS` maps bearer tokens to officer names and the audit actor always comes from the token, never from a client-supplied name. Without it the server runs in a clearly labelled dev mode.
 
 Known limits: field links open the right *page*, not a highlighted box on it; there is no 4-eyes approval or role split yet; the mismatch state from core reconciliation is surfaced in the claim history but has no dedicated resolve screen.
+
+## Deployment
+See `docs/DEPLOY.md` (Docker, settings, first-deploy checks, India data residency) and `.env.example`. The image has not been built yet; run the checks in that document first.

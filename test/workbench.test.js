@@ -132,3 +132,9 @@ test('upload + create claim, and a queued claim survives a restart', async () =>
   const again = createApp({ core: {}, store: t.store, audit: t.audit, concurrency: 0, dataDir: t.dir });
   assert.ok(again.jobs.has(mk.body.id)); assert.equal(again.jobs.get(mk.body.id).uploads.length, 1);
 });
+
+test('hosted mode fails closed: REQUIRE_OFFICER_TOKENS=1 with no tokens denies everyone', async () => {
+  const t = await boot(); process.env.REQUIRE_OFFICER_TOKENS = '1';
+  try { assert.equal((await t.call('/queue', {}, 'anything')).status, 401); assert.equal((await t.call('/me', {}, '')).status, 401); }
+  finally { delete process.env.REQUIRE_OFFICER_TOKENS; await t.app.close(); }
+});

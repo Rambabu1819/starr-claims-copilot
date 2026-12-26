@@ -1,0 +1,12 @@
+# docker compose up --build    (reads ./.env, see .env.example)
+services:
+  copilot:
+    build: .
+    env_file: .env
+    ports:
+      - "8080:8080"
+    volumes:
+      - claims-data:/app/data     # database, audit log, outbox, page images, OCR cache
+    restart: unless-stopped
+volumes:
+  claims-data:

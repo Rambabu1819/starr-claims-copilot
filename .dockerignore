@@ -1,0 +1,14 @@
+.git
+.github
+node_modules
+data
+.cache
+.tessdata
+.env
+.env.*
+!.env.example
+evals
+test
+docs
+*.log
+*.sqlite

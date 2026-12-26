@@ -1,8 +1,11 @@
+import fs from 'node:fs';
 // Local OCR (tesseract.js): documents never leave the machine/region.
 import { createWorker } from 'tesseract.js';
 let workerP;
 export function getWorker() {
-  workerP ??= createWorker('eng', 1, { cachePath: process.env.TESSDATA_DIR ?? '.tessdata' });
+  const cachePath = process.env.TESSDATA_DIR ?? '.tessdata';
+  fs.mkdirSync(cachePath, { recursive: true }); // tesseract's cache writer does not create the folder
+  workerP ??= createWorker('eng', 1, { cachePath });
   return workerP;
 }
 export async function ocrImage(buf) {
