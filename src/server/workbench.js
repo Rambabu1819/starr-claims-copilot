@@ -54,7 +54,7 @@ export function createWorkbench({ store, audit, outbox, jobs, enqueueJob, pushOn
       created_at: row.created_at, ready_at: row.ready_at,
       system: { decision: row.decision, payable: row.payable, claim_type: row.claim_type, rules_version: row.rules_version, flags: row.flags, reason: d.reason },
       review: { state: row.review_state, decision: row.final_decision, payable: row.final_payable, reason: row.final_reason, by: row.reviewed_by, at: row.reviewed_at },
-      fields: row.fields, sources: d.sources, lines: d.lines, clauses: d.clauseTexts ?? [], evidence: d.evidence ?? [], policy: d.policy,
+      fields: row.fields, sources: d.sources, lines: d.lines, clauses: d.clauseTexts ?? [], llm: d.llm ?? null, evidence: d.evidence ?? [], policy: d.policy,
       network: { value: row.network, source: row.network_source, hospital: d.hospital }, timings: d.timings,
       pages: (d.pages ?? []).map((p) => ({ idx: p.idx, file: p.file, page: p.page, type: p.type, confidence: p.confidence })),
       actions: store.actions(row.id), audit: audit.read((e) => e.claimId === row.claim_id).slice(-40), core: outbox.get(row.claim_id),
@@ -128,7 +128,7 @@ export function createWorkbench({ store, audit, outbox, jobs, enqueueJob, pushOn
         const d = row.detail; if (!d?.engineInput) return json(res, 409, { error: 'claim has no re-runnable extraction' }), true;
         const rr = rerunWithNetwork(d, b.network);
         const result = { ...row.result, decision: rr.outcome.decision, payable_amount: rr.outcome.payableAmount, fraud_flags: rr.fraudFlags, claim_type: rr.outcome.claimType };
-        const nd = { ...d, reason: rr.reason, lines: rr.outcome.lines, clauses: rr.outcome.clauses, engineInput: rr.engineInput, network: b.network, networkSource: 'officer' };
+        const nd = { ...d, llm: null, reason: rr.reason, lines: rr.outcome.lines, clauses: rr.outcome.clauses, engineInput: rr.engineInput, network: b.network, networkSource: 'officer' };
         const { clauseTexts } = await import('../clauses.js'); const { normalizePlan } = await import('../rules/policies.js');
         nd.clauseTexts = clauseTexts(normalizePlan(d.policy?.plan), rr.outcome.clauses ?? []);
         const job = jobs.get(row.id);

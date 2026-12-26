@@ -32,6 +32,7 @@ The build downloads the public English OCR model once and fails if it is missing
 | `EVAL_HOOK_ENABLED` | `1` only on the instance the hidden tests call. |
 | `CORE_URL`, `CORE_USER`, `CORE_PASSWORD` | Set as secrets in the host's secret store, not in the image or repo. |
 | `CORE_PUSH_ENABLED` | Leave off until an officer-approved push is wanted. |
+| `LLM_*` (see `.env.example`) | Leave unset unless Starr has approved an India-region, zero-retention model endpoint. Then set the endpoint, its hostname in `LLM_ALLOWED_HOSTS`, `LLM_REGION_ACK=in`, key and model. Only de-identified facts and policy wording are sent; failures are ignored. |
 | `RULES_FORCE_VERSION=2026` | Emergency switch back to the old rules. |
 | Volume at `/app/data` | Persistent and backed up. Losing it loses decisions, the audit log and unsent pushes. |
 

@@ -105,3 +105,6 @@ Known limits: field links open the right *page*, not a highlighted box on it; th
 
 ## Deployment
 See `docs/DEPLOY.md` (Docker, settings, first-deploy checks, India data residency) and `.env.example`. The image has not been built yet; run the checks in that document first.
+
+## Clause explanations (optional)
+With `LLM_*` set (see `.env.example`), each claim also gets short AI-written explanations of the cited clauses, shown as advisory in the workbench. Money, decisions and flags never depend on it. Safeguards: off by default; requires an explicit India-region acknowledgement and host allow-list; sends no names, dates or ids; drops any quote not found verbatim in the clause; ignores failures. Verified with unit tests against a stub model only.

@@ -78,7 +78,7 @@ flowchart LR
 | Stage | What it does | Status (27 Dec 2026) |
 |---|---|---|
 | Ingestion (M2) | Multi-file upload, split PDFs to pages, OCR with several image-preprocessing variants, classify each page, parse fields and line items. Async queue, 3 attempts with backoff, per-job progress. Crash recovery re-queues unfinished claims. | Built |
-| Rules (M3) | Versioned by admission date. Proportionate room-rent deduction, non-payables, waiting periods, cataract sub-limit, age and non-network co-pay with a 30% cap, day-care type. Every line carries a reason and clause. | Built. Clause *interpretation* by a language model is **not** built: clauses are cited, with the real wording shown. |
+| Rules (M3) | Versioned by admission date. Proportionate room-rent deduction, non-payables, waiting periods, cataract sub-limit, age and non-network co-pay with a 30% cap, day-care type. Every line carries a reason and clause. | Built. Clauses are cited with the real wording. Optional advisory model explanations are built but off by default and tested only with a stub model. |
 | Fraud and quality (M4) | Duplicate bills across claims (later submission is flagged), impossible dates, total vs lines, name/age vs core record and across documents. | Built. No image-forensics (pixel edits) and no cross-claim provider analytics. |
 | Workbench (M5) | Queue, claim view with source-page links, approve, override with mandatory reason, set network status, upload, metrics. | Built. Field links open the page, not a highlighted box. |
 | Core adapter (M6) | Session handling and refresh, retries on busy/timeouts, idempotent revisioned `RequestId`, ordered per claim, reconcile against `GetClaimStatus`. | Built and tested against the sandbox. Off by default. |
@@ -236,7 +236,7 @@ Expand beyond 5 officers only if the quality gates hold on live data, the safety
 |---|---|
 | M1 plan | This document |
 | M2 ingestion | Built, measured on the pack (limits in risk 1) |
-| M3 adjudication | Deterministic rules, citations and per-line reasons built; model-based clause interpretation not built |
+| M3 adjudication | Deterministic rules, citations and per-line reasons built; optional advisory model explanations built (off by default, not yet run against a real model) |
 | M4 fraud and quality | Four signals built |
 | M5 workbench | Built; field-level highlight boxes, roles and a resolve screen for core mismatches are not |
 | M6 core integration | Built and tested live in the sandbox |

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.0 - 2026-12-27 - Advisory clause reasoning (M3)
+Added: optional language-model explanation of each cited clause, shown to the officer as advisory. Off unless an India-region endpoint, host allow-list and region acknowledgement are configured. Sends only de-identified facts and policy wording; every quote must appear verbatim in the clause text or it is dropped; failures and timeouts change nothing. Runs after the claim is ready, so hook latency and results are unchanged. Tested with a stub model only: it has not been run against a real model.
+
 ## 0.5.0 - 2026-12-27 - Deployment hardening
 Added: Dockerfile (Node 24, non-root, health check, OCR model baked in at build), docker-compose, `.env.example`, `docs/DEPLOY.md`, `docs/M1_PLAN.md`. `REQUIRE_OFFICER_TOKENS=1` makes the workbench fail closed when no tokens are set. Graceful SIGTERM shutdown. Fixed: OCR language data was never cached because the cache folder was not created, so a start without internet would fail. Node engine range corrected to >=22.13 (node:sqlite). Not verified: the Docker image has not been built or run.
 

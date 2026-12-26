@@ -8,6 +8,7 @@ import { processClaim } from '../pipeline.js';
 import { closeOcr } from '../ingest/ocr.js';
 import { DecisionOutbox, ValidationError } from '../core/outbox.js';
 import { AuditLog } from '../audit.js';
+import { reasonAboutClauses } from '../llm/clauseReasoner.js';
 import { Store } from '../store.js';
 import { createWorkbench } from './workbench.js';
 import sharp from 'sharp';
@@ -63,6 +64,10 @@ export function createApp({ core = new CoreClient(), concurrency = Number(proces
         await savePages(job, out.pageImages).catch((e) => job.progress.push({ at: Date.now(), step: 'warn', msg: `page images not saved: ${e.message}` }));
         job.result = out.hook; job.detail = out.detail; job.status = 'ready'; job.readyAt = Date.now(); saveHistory(history); job.files = null; persist(job);
         audit.append({ actor: 'system', event: 'claim_adjudicated', claimId: job.claim_id, decision: job.result.decision, payableAmount: job.result.payable_amount, claimType: job.result.claim_type, rulesVersion: job.detail.rulesVersion, fraudFlags: job.result.fraud_flags });
+        // Advisory explanation by a language model (off unless configured; never affects the result already stored above).
+        const d0 = job.detail;
+        reasonAboutClauses({ plan: d0.policy?.plan, rulesVersion: d0.rulesVersion, claimType: job.result.claim_type, decision: job.result.decision, payableAmount: job.result.payable_amount, lines: d0.lines, clauseTexts: d0.clauseTexts }, { audit })
+          .then((r) => { if (r) { job.detail = { ...job.detail, llm: r }; persist(job); } }).catch(() => {});
         if (pushOn() && process.env.CORE_AUTOPUSH === '1') pushJob(job).catch((e) => audit.append({ actor: 'system', event: 'core_autopush_error', claimId: job.claim_id, error: e.message }));
         return;
       } catch (e) {

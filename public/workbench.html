@@ -137,6 +137,7 @@ async function openClaim(id) {
       <button class="btn sec" id="net_yes">Set: in network</button><button class="btn sec" id="net_no">Set: non-network</button></div><small>Changing it re-runs the rules (no re-OCR) and puts the claim back in the queue.</small><div id="netmsg"></div></div>
     <div class="card"><h3>Line items</h3><table><thead><tr><th>Item</th><th class="num">Billed</th><th class="num">Payable</th><th>Why</th></tr></thead><tbody>${(c.lines || []).map((l) => `<tr><td>${esc(l.description)}</td><td class="num">${inr(l.billed)}</td><td class="num">${inr(l.payable)}</td><td>${esc(l.reason)}</td></tr>`).join('')}</tbody></table>
       <p style="margin:8px 0 0">${src('bill_lines')}</p></div>
+    ${c.llm?.interpretations?.length ? `<div class="card"><h3>Clause explanation <span class="mute">(AI-written, advisory; amounts come from the rules)</span></h3>${c.llm.interpretations.map((x) => `<div class="clause"><b>Clause ${esc(x.clause)}</b>: ${esc(x.interpretation)}<div class="mute">"${esc(x.quote)}"</div></div>`).join('')}</div>` : ''}
     <div class="card"><h3>Policy clauses cited</h3>${c.clauses.length ? c.clauses.map((x) => `<div class="clause"><b>Clause ${esc(x.clause)}</b>: ${esc(x.text || '(text not available)')}</div>`).join('') : '<span class="mute">None</span>'}</div>
     ${c.status === 'ready' ? `<div class="card"><h3>Officer action</h3>
       <div class="row"><button class="btn" id="approve" ${sys.decision === 'query' ? 'disabled title="A query claim cannot be approved as-is: use override"' : ''}>Approve system decision</button>
