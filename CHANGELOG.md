@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.0 - 2026-12-27 - Officer workbench (M5)
+Added: persistent queue (SQLite), claim view with field-to-source-page links and policy clause text, approve/override with mandatory reason, officer-set network status with rules re-run, multi-file upload, turnaround/override metrics, restart recovery, officer token auth. Reason wording for the non-network co-pay clarified. The eval hook contract is unchanged.
+
 ## 0.3.0 - 2026-12-27 - Core push (M6) and audit trail
 Added: idempotent `SubmitClaimDecision` outbox with revisioned RequestIds, retries, crash recovery, `GetClaimStatus` reconcile, officer-override push, hash-chained audit log. Off by default (`CORE_PUSH_ENABLED=1`). The eval hook contract is unchanged.
 

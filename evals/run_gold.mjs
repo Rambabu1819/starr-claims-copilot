@@ -3,7 +3,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createApp } from '../src/server/server.js';
+import { evalApp } from './_app.mjs';
 
 const DATA = process.env.DATA_DIR ?? 'data';
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
@@ -15,7 +15,7 @@ fs.mkdirSync(path.dirname(out), { recursive: true }); fs.rmSync(process.env.HIST
 
 const files = http.createServer((req, res) => { const f = path.join(DATA, decodeURIComponent(req.url)); fs.existsSync(f) ? res.end(fs.readFileSync(f)) : (res.writeHead(404), res.end()); });
 await new Promise((r) => files.listen(0, r)); const fport = files.address().port;
-const app = createApp({ concurrency: 2 }); await new Promise((r) => app.server.listen(0, r)); const base = `http://localhost:${app.server.address().port}`;
+const app = evalApp({ concurrency: 2 }); await new Promise((r) => app.server.listen(0, r)); const base = `http://localhost:${app.server.address().port}`;
 
 const norm = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const rows = []; const t0 = Date.now();

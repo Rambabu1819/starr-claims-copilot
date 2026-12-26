@@ -1,7 +1,7 @@
 // Live end-to-end check of the core push against the SOAP sandbox (uses SMOKE- claim ids).
 // usage: DATA_DIR=<pack> node evals/e2e_core.mjs
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
-import { createApp } from '../src/server/server.js'; import { CoreClient } from '../src/core/soap.js'; import { AuditLog, verifyAudit } from '../src/audit.js'; import { DecisionOutbox } from '../src/core/outbox.js';
+import { evalApp } from './_app.mjs'; import { CoreClient } from '../src/core/soap.js'; import { AuditLog, verifyAudit } from '../src/audit.js'; import { DecisionOutbox } from '../src/core/outbox.js';
 
 const DATA = process.env.DATA_DIR ?? 'data'; const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-'));
 Object.assign(process.env, { EVAL_HOOK_ENABLED: '1', CORE_PUSH_ENABLED: '1', RECONCILE_INTERVAL_S: '0', HISTORY_FILE: path.join(tmp, 'h.json') });
@@ -9,7 +9,7 @@ const core = new CoreClient(); const audit = new AuditLog(path.join(tmp, 'audit.
 const outbox = new DecisionOutbox({ core, audit, file: path.join(tmp, 'outbox.json') });
 const fsrv = http.createServer((q, s) => { const f = path.join(DATA, decodeURIComponent(q.url)); fs.existsSync(f) ? s.end(fs.readFileSync(f)) : (s.writeHead(404), s.end()); });
 await new Promise((r) => fsrv.listen(0, r)); const fp = fsrv.address().port;
-const app = createApp({ core, audit, outbox, concurrency: 1 }); await new Promise((r) => app.server.listen(0, r)); const base = `http://localhost:${app.server.address().port}`;
+const app = evalApp({ core, audit, outbox, concurrency: 1 }); await new Promise((r) => app.server.listen(0, r)); const base = `http://localhost:${app.server.address().port}`;
 const j = async (u, o) => (await fetch(base + u, o)).json(); const post = (u, b) => j(u, { method: 'POST', body: JSON.stringify(b ?? {}) });
 let fails = 0; const check = (name, ok, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', name, extra); if (!ok) fails++; };
 

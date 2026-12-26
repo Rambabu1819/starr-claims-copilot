@@ -87,3 +87,18 @@ How it stays correct (behaviours measured on the sandbox, see `src/core/outbox.j
 
 Tests: `npm test` (32, fake core modelling the above, incl. response-lost-after-commit and crash replay).
 Live check: `DATA_DIR=<pack> node evals/e2e_core.mjs` (10 checks against the sandbox with `SMOKE-` claim ids, all passing).
+
+## Officer workbench (M5)
+```
+EVAL_HOOK_ENABLED=1 OFFICER_TOKENS="asha:tok1,ravi:tok2" PORT=8080 node src/server/server.js     # open http://localhost:8080/workbench
+```
+- **Queue.** Claims needing review first, risky ones (query / fraud flags) before routine ones, oldest first. Filter by review state, system decision, flag, free-text search. Auto-refreshes.
+- **Claim view.** Decision, payable and reason; every extracted field has a "page N ↗" link that opens the source page image beside it (patient, dates, diagnosis, total billed, insured); each bill line with its payable amount and reason; fraud flags with evidence; the cited policy clauses with the actual wording (including the 2027 change-request clauses); history of officer actions, audit events and core push state.
+- **Approve / override.** Approve accepts the system decision (not allowed for a `query`: the officer must pick a decision). Override needs a reason of at least 10 characters, a valid decision, a whole-rupee amount that is not above the billed total or the sum insured, and a REJECT must be 0. The system's own decision is never overwritten: both are kept, with before/after, officer name and reason, in SQLite and in the hash-chained audit log. An optional "push to core" tick sends it through the idempotent outbox.
+- **Network status (M7).** Taken from the hospital list (`config/network_hospitals.json`, to be supplied by Starr) or from the request. When unknown, the claim is a `query` and the officer sets it in one click; the rules re-run without re-OCR, the change is logged, and the claim returns to the queue.
+- **New claim.** Multi-file upload (scanned PDFs and photos) with progress, policy number and network choice.
+- **Metrics.** Awaiting review, processing, override rate, turnaround p50/p90 for ingestion, officer review and end-to-end (against today's 4-day baseline), decisions, flags, claim types, average latency per step, recent overrides with reasons, cost per claim (`COST_PER_CLAIM_INR`; OCR is local so there is no per-claim API fee).
+- **Persistence & recovery.** SQLite (`data/claims.db`, `node:sqlite`, experimental in Node 24); page images in `data/pages`; claims that were queued or processing when the server stopped are re-queued on start.
+- **Auth.** `OFFICER_TOKENS` maps bearer tokens to officer names and the audit actor always comes from the token, never from a client-supplied name. Without it the server runs in a clearly labelled dev mode.
+
+Known limits: field links open the right *page*, not a highlighted box on it; there is no 4-eyes approval or role split yet; the mismatch state from core reconciliation is surfaced in the claim history but has no dedicated resolve screen.

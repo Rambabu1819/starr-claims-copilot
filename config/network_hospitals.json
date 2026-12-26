@@ -1,0 +1,5 @@
+{
+  "_note": "Starr's empanelled-hospital list is supplied by the client. Names are matched loosely (case/punctuation-insensitive). A hospital in neither list has UNKNOWN network status and an officer must set it in the workbench (M7).",
+  "network": [],
+  "nonNetwork": []
+}

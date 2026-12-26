@@ -2,7 +2,7 @@
 //   before = RULES_FORCE_VERSION=2026 (M7 off)   after = normal date-versioned rules
 // usage: node evals/run_m7.mjs [--out evals/results/m7.json]
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
-import { createApp } from '../src/server/server.js';
+import { evalApp } from './_app.mjs';
 
 const out = process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : 'evals/results/m7.json';
 const cases = JSON.parse(fs.readFileSync('evals/m7/cases.json', 'utf8'));
@@ -13,7 +13,7 @@ await new Promise((r) => files.listen(0, r)); const fp = files.address().port;
 async function runMode(mode) {
   if (mode === 'before') process.env.RULES_FORCE_VERSION = '2026'; else delete process.env.RULES_FORCE_VERSION;
   process.env.HISTORY_FILE = path.join(path.dirname(out), `history_m7_${mode}_tmp.json`); fs.rmSync(process.env.HISTORY_FILE, { force: true });
-  const app = createApp({ concurrency: 2 }); await new Promise((r) => app.server.listen(0, r)); const base = `http://localhost:${app.server.address().port}`;
+  const app = evalApp({ concurrency: 2 }); await new Promise((r) => app.server.listen(0, r)); const base = `http://localhost:${app.server.address().port}`;
   const res = {};
   await Promise.all(cases.map(async (c) => {
     const body = { claim_id: c.id, policy_number: c.policy_number, files: c.files.map((f) => `http://localhost:${fp}/${f}`) }; if (c.network !== undefined && c.network !== null) body.network = c.network;

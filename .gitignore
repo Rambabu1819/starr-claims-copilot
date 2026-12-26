@@ -10,3 +10,6 @@ data/
 data/
 evals/results/*history*
 data/
+
+# runtime data
+data/

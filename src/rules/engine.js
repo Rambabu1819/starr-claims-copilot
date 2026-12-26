@@ -65,6 +65,7 @@ export function adjudicate(claim) {
   const plan = PLANS[planKey];
   const { type: claimType, conflict } = detectClaimType(claim, version);
   base.claimType = claimType;
+  if (version.daycare && claimType === 'daycare') clauses.add('CR-2027.1');
   if (version.daycare) reasons.push(`Claim type: ${claimType === 'daycare' ? 'day-care' : 'inpatient'} (rules ${version.id})`);
   if (conflict) { flags.push('daycare_date_conflict'); reasons.push('Discharge summary says day care but dates span more than one day'); }
 
@@ -129,11 +130,11 @@ export function adjudicate(claim) {
   let copayNote = copay ? `Co-pay ${copay}% (clause 6.1)` : null;
   if (version.nonNetworkCopay) {
     if (claim.network === false) {
-      copay += CONFIG.nonNetworkCopayPct; parts.push(`non-network ${CONFIG.nonNetworkCopayPct}%`);
+      clauses.add('CR-2027.2'); copay += CONFIG.nonNetworkCopayPct; parts.push(`non-network ${CONFIG.nonNetworkCopayPct}%`);
       if (copay > CONFIG.totalCopayCapPct) {
         copayNote = `Co-pay ${parts.join(' + ')} = ${copay}%, capped at ${CONFIG.totalCopayCapPct}%`;
         copay = CONFIG.totalCopayCapPct;
-      } else copayNote = `Co-pay ${parts.join(' + ')} = ${copay}% (non-network hospital)`;
+      } else copayNote = parts.length > 1 ? `Co-pay ${parts.join(' + ')} = ${copay}% (non-network hospital)` : `Co-pay ${copay}% for non-network hospital`;
     } else if (claim.network == null) {
       flags.push('network_unknown'); reasons.push('Network status of hospital unknown: officer must set it');
     }

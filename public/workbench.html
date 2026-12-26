@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starr Claims Workbench</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1b2430; --mute:#667085; --line:#e4e7ec; --brand:#0b5fff; --ok:#067647; --warn:#b54708; --bad:#b42318; --okbg:#ecfdf3; --warnbg:#fffaeb; --badbg:#fef3f2; --infobg:#eff4ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#101828; color:#fff; padding:10px 20px; display:flex; align-items:center; gap:24px; }
+  header h1 { font-size:16px; margin:0; font-weight:650; }
+  nav button { background:none; border:0; color:#cbd5e1; padding:8px 12px; border-radius:6px; cursor:pointer; font:inherit; }
+  nav button.on { background:#1d2939; color:#fff; }
+  .who { margin-left:auto; color:#cbd5e1; font-size:13px; }
+  .banner { background:var(--warnbg); color:var(--warn); padding:6px 20px; font-size:13px; border-bottom:1px solid #fedf89; }
+  main { padding:18px 20px; max-width:1500px; margin:0 auto; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px; }
+  .card h3 { margin:0 0 10px; font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--mute); }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; color:var(--mute); font-weight:600; }
+  tr.click { cursor:pointer; } tr.click:hover td { background:#f9fafb; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; font-weight:600; border:1px solid transparent; }
+  .approve { background:var(--okbg); color:var(--ok); } .partial { background:var(--infobg); color:var(--brand); }
+  .reject { background:var(--badbg); color:var(--bad); } .query { background:var(--warnbg); color:var(--warn); }
+  .flag { background:var(--badbg); color:var(--bad); } .neutral { background:#f2f4f7; color:#475467; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+  input, select, textarea, button.btn { font:inherit; padding:6px 9px; border:1px solid #d0d5dd; border-radius:7px; background:#fff; }
+  textarea { width:100%; min-height:64px; }
+  button.btn { cursor:pointer; background:var(--brand); color:#fff; border-color:var(--brand); font-weight:600; }
+  button.btn.sec { background:#fff; color:var(--ink); border-color:#d0d5dd; } button.btn.warn { background:var(--warn); border-color:var(--warn); }
+  button.btn:disabled { opacity:.5; cursor:not-allowed; }
+  a.src { color:var(--brand); cursor:pointer; text-decoration:none; font-size:12px; white-space:nowrap; } a.src:hover { text-decoration:underline; }
+  .grid { display:grid; grid-template-columns: minmax(520px, 1.15fr) minmax(380px, 1fr); gap:16px; align-items:start; }
+  .viewer { position:sticky; top:12px; } .viewer img { width:100%; border:1px solid var(--line); border-radius:6px; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; } .tabs button { padding:3px 9px; font-size:12px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; } .tabs button.on { background:#101828; color:#fff; }
+  .mute { color:var(--mute); } .big { font-size:26px; font-weight:700; } .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; } .kpi .l { font-size:12px; color:var(--mute); }
+  .reason { background:#f9fafb; border-left:3px solid #d0d5dd; padding:8px 10px; margin-top:8px; font-size:13px; }
+  .clause { font-size:13px; margin-bottom:8px; } .clause b { color:var(--brand); }
+  .err { color:var(--bad); margin:6px 0; } .okmsg { color:var(--ok); margin:6px 0; }
+  .hl { outline:2px solid var(--brand); }
+  small { color:var(--mute); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Starr Claims Workbench</h1>
+  <nav><button data-t="queue" class="on">Queue</button><button data-t="new">New claim</button><button data-t="metrics">Metrics</button></nav>
+  <div class="who" id="who"></div>
+</header>
+<div id="banner"></div>
+<main id="main"></main>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const inr = (n) => (n == null ? '–' : '₹' + Number(n).toLocaleString('en-IN'));
+const when = (t) => (t ? new Date(t).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '–');
+const ago = (t) => { const s = (Date.now() - t) / 1000; return s < 90 ? Math.round(s) + 's' : s < 5400 ? Math.round(s / 60) + 'm' : s < 172800 ? Math.round(s / 3600) + 'h' : Math.round(s / 86400) + 'd'; };
+const pill = (d) => (d ? `<span class="pill ${esc(String(d).toLowerCase())}">${esc(d)}</span>` : '');
+let me = null, timer = null, state = { tab: 'queue', filters: { review: 'open' }, current: null };
+
+const hdrs = () => { const h = {}; const t = localStorage.getItem('wb_token'); if (t) h.Authorization = 'Bearer ' + t; const n = localStorage.getItem('wb_name'); if (n) h['X-Officer'] = n; return h; };
+async function api(path, opts = {}) {
+  const r = await fetch('/api/wb' + path, { ...opts, headers: { ...hdrs(), ...(opts.headers || {}) } });
+  if (r.status === 401) { const t = prompt('Officer access token'); if (t) { localStorage.setItem('wb_token', t); return api(path, opts); } throw new Error('Not signed in'); }
+  const ct = r.headers.get('content-type') || '';
+  const body = ct.includes('json') ? await r.json() : await r.blob();
+  if (!r.ok) throw new Error(body.error || r.statusText);
+  return body;
+}
+const post = (p, b) => api(p, { method: 'POST', body: JSON.stringify(b || {}) });
+
+async function init() {
+  me = await api('/me');
+  $('#who').textContent = me.name + (me.dev ? ' (dev mode)' : '');
+  if (me.dev) $('#banner').innerHTML = '<div class="banner">Dev mode: no officer tokens are configured (set OFFICER_TOKENS), so actions are attributed to the name below. <a href="#" id="rename" style="color:inherit">Change name</a></div>';
+  $('#rename')?.addEventListener('click', (e) => { e.preventDefault(); const n = prompt('Your name for the audit log', me.name); if (n) { localStorage.setItem('wb_name', n); location.reload(); } });
+  document.querySelectorAll('nav button').forEach((b) => b.onclick = () => go(b.dataset.t));
+  go('queue');
+}
+function go(tab) {
+  clearInterval(timer); state.tab = tab; state.current = null;
+  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
+  ({ queue: viewQueue, new: viewNew, metrics: viewMetrics }[tab])();
+}
+
+/* ---------- queue ---------- */
+async function viewQueue() {
+  const f = state.filters;
+  $('#main').innerHTML = `<div class="card"><div class="row">
+    <label>Show <select id="f_review"><option value="open">Awaiting review</option><option value="">All claims</option><option value="approved">Approved</option><option value="overridden">Overridden</option></select></label>
+    <label>System decision <select id="f_decision"><option value="">any</option><option>approve</option><option>partial</option><option>reject</option><option>query</option></select></label>
+    <label>Flag <select id="f_flag"><option value="">any</option><option>duplicate_bill</option><option>impossible_dates</option><option>total_mismatch</option><option>name_age_mismatch</option></select></label>
+    <input id="f_q" placeholder="Search claim, policy, patient" value="${esc(f.q || '')}" style="min-width:230px">
+    <span class="mute" id="count"></span></div><div id="qtable">Loading…</div></div>`;
+  $('#f_review').value = f.review ?? ''; $('#f_decision').value = f.decision || ''; $('#f_flag').value = f.flag || '';
+  const apply = () => { state.filters = { review: $('#f_review').value, decision: $('#f_decision').value, flag: $('#f_flag').value, q: $('#f_q').value }; loadQueue(); };
+  ['f_review', 'f_decision', 'f_flag'].forEach((i) => $('#' + i).onchange = apply); $('#f_q').oninput = () => { clearTimeout(window._qt); window._qt = setTimeout(apply, 300); };
+  await loadQueue(); timer = setInterval(loadQueue, 8000);
+}
+async function loadQueue() {
+  const f = state.filters; const qs = new URLSearchParams({ status: f.review === 'open' ? 'ready' : '', review: f.review || '', decision: f.decision || '', flag: f.flag || '', q: f.q || '', limit: 100 });
+  for (const [k, v] of [...qs]) if (!v) qs.delete(k);
+  let d; try { d = await api('/queue?' + qs); } catch (e) { $('#qtable').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  $('#count').textContent = d.total + ' claim' + (d.total === 1 ? '' : 's');
+  $('#qtable').innerHTML = d.rows.length ? `<table><thead><tr><th>Claim</th><th>Patient</th><th>Type</th><th>System decision</th><th class="num">Payable</th><th>Flags</th><th>Status</th><th>Waiting</th></tr></thead><tbody>` +
+    d.rows.map((r) => `<tr class="click" data-id="${esc(r.id)}"><td><b>${esc(r.claim_id)}</b><br><small>${esc(r.policy_number)}</small></td><td>${esc(r.fields?.patient_name)}</td>
+      <td>${esc(r.claim_type || '')}</td><td>${r.status === 'ready' ? pill(r.decision) : `<span class="pill neutral">${esc(r.status)}</span>`}</td><td class="num">${inr(r.final_payable ?? r.payable)}</td>
+      <td>${r.flags.map((x) => `<span class="pill flag">${esc(x)}</span>`).join(' ')}${r.network === null && r.status === 'ready' && r.claim_type ? ' <span class="pill query" title="Network status unknown">network?</span>' : ''}</td>
+      <td>${r.review_state === 'open' ? (r.status === 'ready' ? 'Awaiting review' : '') : `${esc(r.review_state)} by ${esc(r.reviewed_by)}`}</td><td>${ago(r.reviewed_at ?? r.created_at)}</td></tr>`).join('') + '</tbody></table>' : '<p class="mute">Nothing here.</p>';
+  document.querySelectorAll('tr.click').forEach((tr) => tr.onclick = () => openClaim(tr.dataset.id));
+}
+
+/* ---------- claim view ---------- */
+async function openClaim(id) {
+  clearInterval(timer); let c;
+  try { c = await api('/claims/' + id); } catch (e) { alert(e.message); return; }
+  state.current = c;
+  const fld = [['patient_name', 'Patient'], ['admission_date', 'Admission date'], ['discharge_date', 'Discharge date'], ['diagnosis', 'Diagnosis'], ['total_billed', 'Total billed']];
+  const src = (key) => { const s = c.sources?.[key]; return s ? `<a class="src" data-page="${s.page}" data-why="${esc(key.replace('_', ' '))}">page ${s.page + 1} · ${esc(s.type)} ↗</a>` : '<span class="mute">not found</span>'; };
+  const rv = c.review, sys = c.system, netUnknown = c.network.value === null;
+  $('#main').innerHTML = `<p><a href="#" id="back">← Back to queue</a></p><div class="grid"><div>
+    <div class="card"><h3>Decision · ${esc(c.claim_id)} <small>(${esc(c.policy_number)})</small></h3>
+      <div class="row"><span class="big">${inr(sys.payable)}</span>${pill(sys.decision)} <span class="pill neutral">${esc(sys.claim_type || '')}</span> ${sys.rules_version ? `<small>rules ${esc(sys.rules_version)}</small>` : ''}</div>
+      ${c.status !== 'ready' ? `<div class="err">Status: ${esc(c.status)} ${esc(c.error || '')}</div>` : ''}
+      <div class="reason">${esc(sys.reason || '')}</div>
+      ${rv.state !== 'open' ? `<div class="reason" style="border-color:var(--brand)"><b>${esc(rv.state)}</b> by ${esc(rv.by)} · ${when(rv.at)} → ${pill((rv.decision || '').toUpperCase())} ${inr(rv.payable)}<br>${esc(rv.reason || '')}</div>` : ''}
+      ${sys.flags.length || c.evidence.length ? `<div style="margin-top:10px">${sys.flags.map((x) => `<span class="pill flag">${esc(x)}</span>`).join(' ')}<ul>${c.evidence.map((e) => `<li>${esc(e.why)}</li>`).join('')}</ul></div>` : ''}</div>
+    <div class="card"><h3>Extracted fields</h3><table><tbody>${fld.map(([k, l]) => `<tr><th>${l}</th><td>${k === 'total_billed' ? inr(c.fields?.[k]) : esc(c.fields?.[k]) || '<span class="mute">missing</span>'}</td><td>${src(k)}</td></tr>`).join('')}
+      <tr><th>Insured (core)</th><td>${esc(c.policy?.memberName)} · ${esc(c.policy?.plan)} · age ${esc(c.policy?.age)} · SI ${inr(c.policy?.sumInsured)}</td><td>${src('member_id')}</td></tr>
+      <tr><th>Hospital</th><td>${esc(c.network.hospital)}</td><td></td></tr></tbody></table></div>
+    <div class="card"><h3>Network status (affects the 2027 co-pay)</h3><div class="row"><span>${c.network.value === null ? '<span class="pill query">Unknown: please set</span>' : c.network.value ? '<span class="pill approve">In network</span>' : '<span class="pill reject">Non-network</span>'} <small>source: ${esc(c.network.source || 'unknown')}</small></span>
+      <button class="btn sec" id="net_yes">Set: in network</button><button class="btn sec" id="net_no">Set: non-network</button></div><small>Changing it re-runs the rules (no re-OCR) and puts the claim back in the queue.</small><div id="netmsg"></div></div>
+    <div class="card"><h3>Line items</h3><table><thead><tr><th>Item</th><th class="num">Billed</th><th class="num">Payable</th><th>Why</th></tr></thead><tbody>${(c.lines || []).map((l) => `<tr><td>${esc(l.description)}</td><td class="num">${inr(l.billed)}</td><td class="num">${inr(l.payable)}</td><td>${esc(l.reason)}</td></tr>`).join('')}</tbody></table>
+      <p style="margin:8px 0 0">${src('bill_lines')}</p></div>
+    <div class="card"><h3>Policy clauses cited</h3>${c.clauses.length ? c.clauses.map((x) => `<div class="clause"><b>Clause ${esc(x.clause)}</b>: ${esc(x.text || '(text not available)')}</div>`).join('') : '<span class="mute">None</span>'}</div>
+    ${c.status === 'ready' ? `<div class="card"><h3>Officer action</h3>
+      <div class="row"><button class="btn" id="approve" ${sys.decision === 'query' ? 'disabled title="A query claim cannot be approved as-is: use override"' : ''}>Approve system decision</button>
+      ${me.push_enabled ? '<label><input type="checkbox" id="push" checked> push to core</label>' : ''}</div>
+      <h3 style="margin-top:14px">Override</h3><div class="row"><select id="o_dec"><option>APPROVE</option><option selected>PARTIAL</option><option>REJECT</option><option>QUERY</option></select>
+        <label>Payable ₹ <input id="o_amt" type="number" min="0" step="1" value="${sys.payable ?? 0}" style="width:130px"></label></div>
+      <textarea id="o_reason" placeholder="Reason for overriding (required, at least 10 characters). It is saved with your name in the audit log."></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn warn" id="override">Override decision</button></div><div id="actmsg"></div></div>` : ''}
+    <div class="card"><h3>History</h3>${[...c.actions.map((a) => ({ ts: a.ts, t: `<b>${esc(a.officer)}</b> ${esc(a.action)}${a.reason ? ': ' + esc(a.reason) : ''} <small>${esc(JSON.stringify(a.before?.decision ?? a.before?.network ?? ''))} → ${esc(JSON.stringify(a.after?.decision ?? a.after?.network ?? ''))} ${a.after?.payable != null ? inr(a.after.payable) : ''}</small>` })),
+      ...c.audit.filter((e) => !String(e.event).startsWith('officer')).map((e) => ({ ts: Date.parse(e.ts), t: `<span class="mute">${esc(e.actor)} · ${esc(e.event)}</span>` }))].sort((a, b) => a.ts - b.ts).map((x) => `<div>${when(x.ts)} · ${x.t}</div>`).join('') || '<span class="mute">No history yet.</span>'}
+      ${c.core ? `<p><small>Core: revision ${esc(c.core.latest?.revision)} ${esc(c.core.latest?.state)} ${esc(c.core.latest?.referenceNumber || '')}</small></p>` : ''}</div>
+  </div><div class="viewer card"><h3>Source documents <small id="viewwhy"></small></h3><div class="tabs" id="ptabs">${c.pages.map((p) => `<button data-p="${p.idx}">${p.idx + 1} · ${esc(p.type)}</button>`).join('')}</div><div id="pimg" class="mute">Select a page, or click a “page ↗” link next to any field.</div></div></div>`;
+  $('#back').onclick = (e) => { e.preventDefault(); go('queue'); };
+  const show = async (idx, why) => {
+    document.querySelectorAll('#ptabs button').forEach((b) => b.classList.toggle('on', Number(b.dataset.p) === idx)); $('#viewwhy').textContent = why ? '· source of ' + why : '';
+    try { const blob = await api(`/claims/${c.id}/pages/${idx}`); $('#pimg').innerHTML = `<img src="${URL.createObjectURL(blob)}" alt="page ${idx + 1}">`; } catch (e) { $('#pimg').innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+  };
+  document.querySelectorAll('#ptabs button').forEach((b) => b.onclick = () => show(Number(b.dataset.p)));
+  document.querySelectorAll('a.src').forEach((a) => a.onclick = () => show(Number(a.dataset.page), a.dataset.why));
+  const first = c.sources?.total_billed ?? c.sources?.patient_name; if (first) show(first.page, 'total billed');
+  const msg = (el, t, ok) => { $(el).innerHTML = `<div class="${ok ? 'okmsg' : 'err'}">${esc(t)}</div>`; };
+  const net = async (v) => { try { const r = await post(`/claims/${c.id}/network`, { network: v }); msg('#netmsg', `Re-run: ${r.decision} ${inr(r.payable)}`, true); setTimeout(() => openClaim(c.id), 700); } catch (e) { msg('#netmsg', e.message); } };
+  $('#net_yes').onclick = () => net(true); $('#net_no').onclick = () => net(false);
+  if ($('#approve')) $('#approve').onclick = async () => { try { await post(`/claims/${c.id}/approve`, { push: $('#push')?.checked }); openClaim(c.id); } catch (e) { msg('#actmsg', e.message); } };
+  if ($('#override')) $('#override').onclick = async () => { try { await post(`/claims/${c.id}/override`, { decision: $('#o_dec').value, payableAmount: Number($('#o_amt').value), reason: $('#o_reason').value, push: $('#push')?.checked }); openClaim(c.id); } catch (e) { msg('#actmsg', e.message); } };
+}
+
+/* ---------- new claim ---------- */
+function viewNew() {
+  $('#main').innerHTML = `<div class="card" style="max-width:640px"><h3>New claim</h3>
+    <div class="row"><label>Claim ID <input id="n_claim" placeholder="CLM-1001"></label><label>Policy number <input id="n_pol" placeholder="STH2400074"></label></div>
+    <div class="row"><label>Hospital in network? <select id="n_net"><option value="auto">Look up from hospital</option><option value="true">Yes</option><option value="false">No</option></select></label></div>
+    <p><input id="n_files" type="file" multiple accept=".pdf,.jpg,.jpeg,.png"><br><small>Bills, discharge summary, prescriptions, reports and the member ID. PDFs (scanned) and phone photos.</small></p>
+    <button class="btn" id="n_go">Submit for processing</button><div id="n_msg"></div></div>`;
+  $('#n_go').onclick = async () => {
+    const files = [...$('#n_files').files]; const m = $('#n_msg');
+    if (!$('#n_claim').value || !$('#n_pol').value || !files.length) { m.innerHTML = '<div class="err">Claim ID, policy number and at least one file are required.</div>'; return; }
+    $('#n_go').disabled = true; const ids = [];
+    try {
+      for (const [i, f] of files.entries()) { m.innerHTML = `<div class="mute">Uploading ${i + 1} of ${files.length}: ${esc(f.name)}</div>`; ids.push((await api('/uploads', { method: 'POST', body: f, headers: { 'X-Filename': f.name, 'Content-Type': 'application/octet-stream' } })).fileId); }
+      const v = $('#n_net').value; const r = await post('/claims', { claim_id: $('#n_claim').value.trim(), policy_number: $('#n_pol').value.trim(), network: v === 'auto' ? null : v === 'true', fileIds: ids });
+      m.innerHTML = '<div class="mute">Processing…</div>';
+      for (;;) { await new Promise((x) => setTimeout(x, 1500)); const c = await api('/claims/' + r.id); if (c.status === 'ready' || c.status === 'failed') { openClaim(r.id); return; } m.innerHTML = `<div class="mute">Processing… (${esc(c.status)})</div>`; }
+    } catch (e) { m.innerHTML = `<div class="err">${esc(e.message)}</div>`; $('#n_go').disabled = false; }
+  };
+}
+
+/* ---------- metrics ---------- */
+async function viewMetrics() {
+  const load = async () => {
+    const m = await api('/metrics'); const t = m.turnaround; const s = (x) => (x.n ? `${x.p50_s}s / ${x.p90_s}s <small>(n=${x.n})</small>` : '–');
+    const kv = (o) => Object.keys(o).length ? '<table>' + Object.entries(o).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${esc(v)}</td></tr>`).join('') + '</table>' : '<span class="mute">none yet</span>';
+    $('#main').innerHTML = `<div class="kpis">
+      <div class="kpi"><div class="l">Awaiting review</div><div class="big">${m.queue.awaiting_review}</div></div>
+      <div class="kpi"><div class="l">Processing / queued</div><div class="big">${m.queue.processing + m.queue.queued}</div></div>
+      <div class="kpi"><div class="l">Reviewed</div><div class="big">${m.queue.reviewed}</div></div>
+      <div class="kpi"><div class="l">Override rate</div><div class="big">${m.officer.override_rate ?? '–'}${m.officer.override_rate != null ? '%' : ''}</div><div class="l">${m.officer.overridden} overridden · ${m.officer.approved_as_is} approved as-is</div></div>
+      <div class="kpi"><div class="l">Failed</div><div class="big">${m.queue.failed}</div></div></div><br>
+    <div class="card"><h3>Turnaround (median / 90th percentile)</h3><table>
+      <tr><td>Ingestion: upload → ready for review</td><td class="num">${s(t.ingest_created_to_ready)}</td></tr>
+      <tr><td>Officer review: ready → decision</td><td class="num">${s(t.review_ready_to_decision)}</td></tr>
+      <tr><td><b>End to end: upload → decision</b></td><td class="num"><b>${s(t.end_to_end_created_to_decision)}</b></td></tr></table>
+      <small>Today's baseline is ${t.baseline_today_days} days per claim.</small></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr 1fr"><div class="card"><h3>System decisions</h3>${kv(m.system_decisions)}</div><div class="card"><h3>Fraud / quality flags</h3>${kv(m.flags)}</div><div class="card"><h3>Claim types</h3>${kv(m.claim_types)}</div></div>
+    <div class="card"><h3>Average latency per step</h3>${kv(Object.fromEntries(Object.entries(m.step_latency_ms_avg).map(([k, v]) => [k, v == null ? '–' : v + ' ms'])))}<small>${esc(m.cost_note)} Cost per claim: ₹${m.cost_per_claim_inr}.</small></div>
+    <div class="card"><h3>Recent overrides</h3>${m.recent_overrides.length ? '<table><thead><tr><th>When</th><th>Claim</th><th>Officer</th><th>Change</th><th>Reason</th></tr></thead><tbody>' + m.recent_overrides.map((o) => `<tr><td>${when(o.ts)}</td><td>${esc(o.claim_id)}</td><td>${esc(o.officer)}</td><td>${esc(o.before?.decision)} ${inr(o.before?.payable)} → ${esc(o.after?.decision)} ${inr(o.after?.payable)}</td><td>${esc(o.reason)}</td></tr>`).join('') + '</tbody></table>' : '<span class="mute">None yet.</span>'}</div>`;
+  };
+  await load(); timer = setInterval(load, 10000);
+}
+init().catch((e) => { $('#main').innerHTML = `<div class="card err">${esc(e.message)}</div>`; });
+</script>
+</body>
+</html>
