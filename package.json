@@ -7,5 +7,11 @@
     "test": "node --test",
     "eval:rules": "node evals/run_rules_evals.mjs"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "sharp": "^0.35.6",
+    "tesseract.js": "^7.0.0"
+  }
 }

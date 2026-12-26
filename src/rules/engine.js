@@ -105,7 +105,7 @@ export function adjudicate(claim) {
       const ratio = limit / claim.room.ratePerDay;
       for (const l of lines) {
         if (l.category === 'room') { l.payable = r2(Math.min(l.billed, limit * claim.room.days)); l.notes.push(`Room rent capped at ${inr(limit)}/day (clause 4.1)`); }
-        else if (PROPORTIONAL_CATEGORIES.has(l.category)) { l.payable = r2(l.payable * ratio); l.notes.push(`Paid at ${(ratio * 100).toFixed(1)}% proportionate to room rent (clause 4.2)`); }
+        else if (PROPORTIONAL_CATEGORIES.has(l.category)) { l.payable = Math.round(l.payable * ratio); l.notes.push(`Paid at ${(ratio * 100).toFixed(1)}% proportionate to room rent (clause 4.2)`); }
       }
       clauses.add('4.1'); clauses.add('4.2');
       reasons.push(`Room rent ${inr(claim.room.ratePerDay)}/day exceeds limit ${inr(limit)}/day: proportionate deduction (clauses 4.1, 4.2)`);

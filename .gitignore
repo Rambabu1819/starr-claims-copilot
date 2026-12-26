@@ -5,3 +5,6 @@ __pycache__/
 data/
 *.sqlite
 *.db
+.tessdata/
+.cache/
+data/
