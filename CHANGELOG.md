@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.1 - 2026-12-27 - CI
+Added: GitHub Actions workflow (`.github/workflows/ci.yml`). On every push and pull request it runs the unit tests on Node 24, builds the Docker image, starts it with no officer tokens, and checks `/healthz`, a 401 from the workbench API, a non-root user and a healthy container. Not yet observed running on GitHub.
+
 ## 0.6.0 - 2026-12-27 - Advisory clause reasoning (M3)
 Added: optional language-model explanation of each cited clause, shown to the officer as advisory. Off unless an India-region endpoint, host allow-list and region acknowledgement are configured. Sends only de-identified facts and policy wording; every quote must appear verbatim in the clause text or it is dropped; failures and timeouts change nothing. Runs after the claim is ready, so hook latency and results are unchanged. Tested with a stub model only: it has not been run against a real model.
 
