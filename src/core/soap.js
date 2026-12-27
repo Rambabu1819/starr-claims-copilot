@@ -8,6 +8,8 @@ export class CoreError extends Error { constructor(code, msg) { super(`${code}: 
 
 export class CoreClient {
   constructor({ url = process.env.CORE_URL ?? 'https://d1zpa9eaxy19y4.cloudfront.net/core', username = process.env.CORE_USER ?? 'sandbox', password = process.env.CORE_PASSWORD ?? 'starr-sandbox', maxRetries = 4, timeoutMs = 20000 } = {}) {
+    // The core only answers on /core; accept the bare host too ("https://host" or "https://host/").
+    try { const u = new URL(url); if (u.pathname === '/' || u.pathname === '') { u.pathname = '/core'; url = u.toString(); } } catch { /* leave as given */ }
     Object.assign(this, { url, username, password, maxRetries, timeoutMs, token: null, loggedAt: 0, calls: 0 });
   }
   async raw(op, bodyXml) {
