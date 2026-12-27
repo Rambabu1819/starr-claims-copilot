@@ -33,9 +33,10 @@ services:
     environment:
       PUBLIC_HOST: ${PUBLIC_HOST:-localhost}
     ports:
+      - "80:80"                    # certificate challenge and redirect to HTTPS
       - "443:443"
     volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${CADDYFILE:-./deploy/Caddyfile}:/etc/caddy/Caddyfile:ro   # default: Caddy's own CA (on-prem); ./deploy/Caddyfile.public: Let's Encrypt
       - caddy-data:/data           # the local certificate authority and certificates
     restart: unless-stopped
     security_opt:

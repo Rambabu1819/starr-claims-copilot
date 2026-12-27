@@ -2,7 +2,7 @@
 
 For a server inside Starr's own data centre. Everything runs on one machine and claim data never leaves it: OCR is local, and the only outbound traffic is to the core SOAP service and to the file URLs the test hook is given. The optional AI features (clause explanations, chat with a model) are off unless you configure an approved India-region endpoint.
 
-**Status:** the Compose file and Caddy config have not been run: Docker was not available where this was written. The backup script was run and its output checked. Work through "First start checks" below on the real server.
+**Status:** the Compose app service has run on a live host (AWS Mumbai) and answered real claims. The `tls` profile with Caddy's own CA (`tls internal`) has not been run. The public-certificate mode below is what the hosted instance uses. The backup script was run and its output checked. Work through "First start checks" below on the real server.
 
 ## Requirements
 - Linux server with Docker Engine 24+ and the Compose plugin. 2 vCPU and 4 GB RAM minimum; about one CPU per `WORKERS`.
@@ -23,6 +23,8 @@ Without `--profile tls` the app listens on `127.0.0.1:8080` only. Put your own r
 The `tls` profile runs Caddy with its own certificate authority. Officers' browsers will warn until the root certificate is trusted:
 1. Copy the root certificate out: `docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt ./starr-root.crt`
 2. Install it as a trusted root on officers' machines (IT's usual method).
+
+**Public host (trusted certificate, no browser warning).** If the machine is reachable from the internet, set `PUBLIC_HOST` to a name that points at it (a free one: `3-108-159-88.sslip.io` for IP 3.108.159.88), set `CADDYFILE=./deploy/Caddyfile.public` in `.env`, open ports 80 and 443, and run `docker compose --profile tls up -d`. Caddy then obtains and renews a Let's Encrypt certificate itself. Once HTTPS works, set `BIND=127.0.0.1` and close port 8080 so only HTTPS is exposed.
 
 To use Starr's own certificates instead, mount them into the proxy and replace `tls internal` in `deploy/Caddyfile` with `tls /certs/your.crt /certs/your.key`.
 
