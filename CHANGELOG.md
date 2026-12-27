@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.3 - 2026-12-27 - Fixes found by the first hosted deploy (Mumbai)
+- **What:** `.env.example` no longer sets the storage/OCR paths (they override the Docker image and made every claim fail with EACCES); the core client adds `/core` to a bare host (a missing `/core` made every policy lookup fail, so every claim became a query); `GET /api/claims/:id/detail` now needs an officer token.
+- **Why:** found by running real claims against the hosted server. Hosted check: M7-02 returned partial / INR 48,000 / daycare, M7-01 returned INR 20,000 / daycare. The detail endpoint returned full claim data to anyone holding the claim id.
+- **Shipped:** 2026-12-27. No rules change; decided claims untouched.
+
 ## 0.7.2 - 2026-12-27 - Fixes found by CI
 Fixed: (1) the server never started when launched as `node src/server/server.js` on Linux, so the Docker image would have started and exited without listening. The "run directly" check built a Windows-style file URL. (2) `duplicate_bill` could miss a duplicate when two claims were first seen in the same millisecond; first-seen order is now strictly increasing. Added a regression test that starts the real server process.
 

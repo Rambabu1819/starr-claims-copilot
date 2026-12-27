@@ -12,6 +12,7 @@ import { AuditLog } from '../audit.js';
 import { reasonAboutClauses } from '../llm/clauseReasoner.js';
 import { Store } from '../store.js';
 import { createWorkbench } from './workbench.js';
+import { whoami } from './auth.js';
 import sharp from 'sharp';
 
 const historyFile = () => process.env.HISTORY_FILE ?? 'data/history.json'; // read lazily so tests/evals can override
@@ -114,6 +115,7 @@ export function createApp({ core = new CoreClient(), concurrency = Number(proces
       }
       const d = url.pathname.match(/^\/api\/claims\/([\w-]+)\/detail$/); // workbench/audit detail
       if (req.method === 'GET' && d) {
+        if (!whoami(req)) return json(res, 401, { error: 'unauthorized' }); // full claim detail: officers only
         const job = jobs.get(d[1]); if (!job) return json(res, 404, { error: 'unknown_claim' });
         return json(res, 200, { id: job.id, claim_id: job.claim_id, status: job.status, attempts: job.attempts, progress: job.progress, result: job.result, detail: job.detail, error: job.error });
       }

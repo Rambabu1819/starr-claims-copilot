@@ -138,3 +138,15 @@ test('hosted mode fails closed: REQUIRE_OFFICER_TOKENS=1 with no tokens denies e
   try { assert.equal((await t.call('/queue', {}, 'anything')).status, 401); assert.equal((await t.call('/me', {}, '')).status, 401); }
   finally { delete process.env.REQUIRE_OFFICER_TOKENS; await t.app.close(); }
 });
+
+test('the raw claim detail endpoint needs an officer token (it returns full claim data)', async () => {
+  const t = await boot({ tokens: TOK });
+  try {
+    const noTok = await fetch(t.base + '/api/claims/some-id/detail');
+    assert.equal(noTok.status, 401);
+    const badTok = await fetch(t.base + '/api/claims/some-id/detail', { headers: { Authorization: 'Bearer nope' } });
+    assert.equal(badTok.status, 401);
+    const ok = await fetch(t.base + '/api/claims/some-id/detail', { headers: { Authorization: 'Bearer tok-asha' } });
+    assert.equal(ok.status, 404); // authenticated, then "unknown claim"
+  } finally { await t.app.close(); }
+});
