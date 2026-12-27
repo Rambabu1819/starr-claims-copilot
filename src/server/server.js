@@ -3,6 +3,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { pathToFileURL } from 'node:url';
 import { CoreClient } from '../core/soap.js';
 import { processClaim } from '../pipeline.js';
 import { closeOcr } from '../ingest/ocr.js';
@@ -139,7 +140,7 @@ export function createApp({ core = new CoreClient(), concurrency = Number(proces
   return { server, jobs, outbox, audit, store, async close() { server.close(); await closeOcr(); } };
 }
 
-if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) { // portable: the old string form never matched on Linux
   const port = Number(process.env.PORT ?? 8080);
   const app = createApp();
   app.server.listen(port, process.env.HOST ?? '0.0.0.0', () => console.log(`listening on ${port}; eval hook ${process.env.EVAL_HOOK_ENABLED === '1' ? 'ENABLED' : 'disabled'}`));

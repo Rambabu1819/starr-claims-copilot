@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.2 - 2026-12-27 - Fixes found by CI
+Fixed: (1) the server never started when launched as `node src/server/server.js` on Linux, so the Docker image would have started and exited without listening. The "run directly" check built a Windows-style file URL. (2) `duplicate_bill` could miss a duplicate when two claims were first seen in the same millisecond; first-seen order is now strictly increasing. Added a regression test that starts the real server process.
+
 ## 0.7.1 - 2026-12-27 - Amazon Bedrock (India) support for the AI features
 Added: `LLM_FORMAT=bedrock` using the Bedrock Converse API with a Bedrock API key; shared model client for the clause reasoner and the chat. Residency guard: the endpoint must be `bedrock-runtime.ap-south-1` or `ap-south-2`, and model ids with a `global.`, `apac.`, `us.`, `eu.` (etc.) prefix are refused. Added `docs/AI_SETUP.md`. IAM/SigV4 signing is not implemented. Not verified against a real Bedrock endpoint.
 

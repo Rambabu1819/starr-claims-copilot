@@ -63,7 +63,9 @@ export function detectSignals({ claimId, policy, merged, pages, history }) {
     const key = `${(bill.billNo ?? '').match(/\d{4}\/\d+$/)?.[0] ?? bill.billNo}|${Math.round(bill.sumLines)}`;
     const alt = `${norm(bill.patient)}|${bill.declaredTotal}|${bill.billDate}`;
     const mine = history?.find((h) => h.claimId === claimId);
-    const firstSeen = mine?.firstSeen ?? Date.now();
+    // strictly later than every earlier claim, even when two arrive in the same millisecond
+    const lastSeen = (history ?? []).reduce((m, h) => Math.max(m, h.firstSeen ?? 0), 0);
+    const firstSeen = mine?.firstSeen ?? Math.max(Date.now(), lastSeen + 1);
     // only the LATER submission is the duplicate; re-processing the same claim never flags itself
     const hit = history?.find((h) => h.claimId !== claimId && h.firstSeen < firstSeen && (h.key === key || h.alt === alt));
     if (hit) add('duplicate_bill', `Bill ${bill.billNo} already submitted on claim ${hit.claimId}`);
