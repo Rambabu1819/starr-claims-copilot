@@ -13,3 +13,5 @@ data/
 
 # runtime data
 data/
+
+node_modules/

@@ -3,6 +3,7 @@
 ## 0.7.3 - 2026-12-27 - Fixes found by the first hosted deploy (Mumbai)
 - **What:** `.env.example` no longer sets the storage/OCR paths (they override the Docker image and made every claim fail with EACCES); the core client adds `/core` to a bare host (a missing `/core` made every policy lookup fail, so every claim became a query); `GET /api/claims/:id/detail` now needs an officer token.
 - **Why:** found by running real claims against the hosted server. Hosted check: M7-02 returned partial / INR 48,000 / daycare, M7-01 returned INR 20,000 / daycare. The detail endpoint returned full claim data to anyone holding the claim id.
+- Docs and repo hygiene: added `ARCHITECTURE.md`; README now has setup, test logins, feature status and an AI usage log, and no longer says "scaffolding"; `node_modules` is no longer tracked (it was committed by mistake early on; it stays in older history only).
 - **Shipped:** 2026-12-27. No rules change; decided claims untouched.
 
 ## 0.7.2 - 2026-12-27 - Fixes found by CI

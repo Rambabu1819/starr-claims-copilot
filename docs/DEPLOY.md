@@ -1,6 +1,6 @@
 # Deployment
 
-Status of this document: the code changes it relies on (fail-closed auth, SIGTERM handling, OCR data baked in at build) are covered by unit tests or were run locally. **The Dockerfile has not been built or run**: Docker was not available on the development machine. Do the "First deploy checks" below before pointing anyone at it.
+Status of this document: the image is built and started by CI on every push (health check, 401 without a token, non-root user), and the steps below were followed on a live host in Mumbai (AWS Lightsail, ap-south-1) on 2026-12-27. Real claims were run through the hook on that host. Two mistakes found there are fixed in 0.7.3: storage paths in `.env.example` overriding the image, and a `CORE_URL` without `/core`.
 
 ## What you are deploying
 

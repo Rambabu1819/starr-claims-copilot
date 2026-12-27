@@ -1,11 +1,54 @@
 # Starr Claims Copilot
 
-Claims adjudication copilot for Starr Health (India AI Open, FDE Scale).
+Claims adjudication copilot for Starr Health (India AI Open, FDE Scale). Reads claim files, applies the policy rules in code, flags fraud signals, gives officers a workbench to check, override and push decisions to the core system. Design and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md). Rollout plan: [docs/M1_PLAN.md](docs/M1_PLAN.md).
 
-Status: scaffolding. Data pack (claims, policies, gold set) is not committed; place it under `data/`.
+## Setup
+Needs Node 22.13 or newer (tested on 24), or Docker.
+
+```
+npm ci
+npm test                       # 61 tests
+cp .env.example .env           # variable names only; fill in what you need
+EVAL_HOOK_ENABLED=1 OFFICER_TOKENS=demo:change-me-local node src/server/server.js
+# workbench: http://localhost:8080/workbench   (log in with the token above)
+```
+
+With Docker: `cp .env.example .env`, edit it, then `docker compose up -d --build` (details in `docs/ONPREM.md` and `docs/DEPLOY.md`).
+Leave the storage-path lines in `.env` commented out under Docker; the image sets them.
+The claims pack itself is not committed. Point evals at it with `DATA_DIR=<pack folder>`.
+
+## Test logins
+There are no built-in accounts. Officer logins are bearer tokens you define in `OFFICER_TOKENS="name:token,name:token"`; the audit log records the name that belongs to the token.
+With `REQUIRE_OFFICER_TOKENS=1` (the Docker default) and no tokens set, nobody can use the workbench API.
+Credentials for the hosted instance are given with the submission, not in this repository.
+The SOAP core sandbox login (`sandbox` / `starr-sandbox`) is the public one from the brief and is only read by the server from `CORE_USER` and `CORE_PASSWORD`.
+
+## Feature status
+| Feature | Status | Evidence |
+|---|---|---|
+| Ingestion, OCR, field extraction | Working | Gold set of 20: field F1 0.99, one miss (CLM016's tampered discharge date) |
+| Test hook `/api/eval/claims` with `claim_type` | Working, also on the hosted instance | Hook tests; real claims run against the hosted server |
+| Rules engine, v1 and v2 (change request M7) | Working | Gold: decision accuracy 100%, payable exact 100%. M7 cases: 1/8 before, 8/8 after |
+| Fraud signals (4) | Working | Unit tests and the gold set; only the planted cases we have labels for were checked |
+| Officer workbench: queue, sources, approve, override with reason, network, metrics, upload | Working | Workbench tests and a browser check |
+| Audit log (hash-chained) | Working | Tamper test |
+| SOAP core adapter: re-login, retries, idempotency, reconcile | Working | Unit tests and a live check against the sandbox |
+| Docker image and Compose install | Working | CI builds and starts the image on every push; Compose runs the hosted instance |
+| Printed Hindi pages | Detected and sent to an officer (`query`), not parsed | OCR check on a synthetic page |
+| Handwritten Hindi | **Not supported** | Untested |
+| Officer chat, search mode | Working | Tests and a check on a real claim |
+| Officer chat, AI mode and AI clause explanations | **Optional, off by default**, never used for amounts | Tested with a stub model only, not a live one |
+| Field links highlight the exact box | **Not done**: links open the source page | |
+| HTTPS front (Caddy, `tls` profile) | Written, **not run** | |
+
+## AI usage log
+- **Building this project:** the code, tests, evals and docs were written with Claude Code (Claude Sonnet 5.5) working in this repository, directed and reviewed by the developer, who ran the deployment. Claims about what works rest on tests and runs recorded here and in `CHANGELOG.md`, not on the assistant's say-so.
+- **In the running service:** no language model is called by default. OCR is local (tesseract.js). Every amount, rule and decision is plain code.
+- **Optional model use:** clause explanations and AI chat answers only run if an operator sets `LLM_*`, acknowledges India-region processing and allows the host. They are advisory, send no names, dates or ids, and drop any quote not found verbatim in the source text. See `docs/AI_SETUP.md`.
+- **Not claimed:** no live model call has been verified, so AI mode is not listed as working.
 
 ## Rules engine
-`src/rules/` is a deterministic engine (no LLM touches any rupee amount). Run `npm test` (Node >= 20, no dependencies).
+`src/rules/` is a deterministic engine (no LLM touches any rupee amount). Run `npm test`.
 Rules are versioned by admission date; see `CHANGELOG.md`.
 
 ## Ingestion + test hook
@@ -13,7 +56,7 @@ Rules are versioned by admission date; see `CHANGELOG.md`.
 EVAL_HOOK_ENABLED=1 PORT=8080 node src/server/server.js
 POST /api/eval/claims  {"claim_id","policy_number","files":[url,...],"network":true}  -> 202 {"status_url"}
 GET  <status_url>      -> {"status":"queued|processing|ready|failed","result":{decision,payable_amount,fields,fraud_flags,claim_type}}
-GET  /api/claims/<id>/detail   (workbench/audit: reason per line, clauses, evidence, page types, timings)
+GET  /api/claims/<id>/detail   (officer token required: reason per line, clauses, evidence, page types, timings)
 ```
 Without `EVAL_HOOK_ENABLED=1` the hook returns 404.
 
@@ -104,7 +147,7 @@ EVAL_HOOK_ENABLED=1 OFFICER_TOKENS="asha:tok1,ravi:tok2" PORT=8080 node src/serv
 Known limits: field links open the right *page*, not a highlighted box on it; there is no 4-eyes approval or role split yet; the mismatch state from core reconciliation is surfaced in the claim history but has no dedicated resolve screen.
 
 ## Deployment
-See `docs/DEPLOY.md` (Docker, settings, first-deploy checks, India data residency) and `.env.example`. The image has not been built yet; run the checks in that document first.
+See `docs/DEPLOY.md` (Docker, settings, first-deploy checks, India data residency) and `.env.example`. CI builds and starts the image on every push, and the first-deploy checks in that document were run against a live host in Mumbai (AWS ap-south-1).
 
 ## Clause explanations (optional)
 With `LLM_*` set (see `.env.example`), each claim also gets short AI-written explanations of the cited clauses, shown as advisory in the workbench. Money, decisions and flags never depend on it. Safeguards: off by default; requires an explicit India-region acknowledgement and host allow-list; sends no names, dates or ids; drops any quote not found verbatim in the clause; ignores failures. Verified with unit tests against a stub model only.
